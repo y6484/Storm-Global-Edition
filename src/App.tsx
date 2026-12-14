@@ -1,0 +1,215 @@
+import { useState } from 'react'
+import {
+  Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
+  MessageCircle, MoreHorizontal, Plus, Search, Send, Share2, ShieldCheck,
+  Sparkles, UserRound, Video, Volume2, VolumeX, WandSparkles, Zap
+} from 'lucide-react'
+
+type Post = {
+  id: number
+  creator: string
+  handle: string
+  avatar: string
+  title: string
+  caption: string
+  tags: string[]
+  image: string
+  likes: number
+  comments: number
+  time: string
+  accent: string
+}
+
+const initialPosts: Post[] = [
+  {
+    id: 1, creator: 'Aiko Studio', handle: '@aikostudio',
+    avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96&h=96&fit=crop&crop=faces',
+    title: 'NEON DISTRICT', caption: 'Une nouvelle histoire commence. Vous êtes prêts pour le prochain chapitre ?',
+    tags: ['art', 'manga', 'original'], image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1200&auto=format&fit=crop',
+    likes: 24800, comments: 831, time: 'il y a 2 h', accent: 'violet'
+  },
+  {
+    id: 2, creator: 'Kairo Motion', handle: '@kairomotion',
+    avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&fit=crop&crop=faces',
+    title: 'BEYOND THE SKY', caption: 'Quelques secondes de notre prochain court-métrage animé.',
+    tags: ['animation', 'motion', 'creative'], image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1200&auto=format&fit=crop',
+    likes: 15200, comments: 402, time: 'il y a 5 h', accent: 'cyan'
+  },
+  {
+    id: 3, creator: 'Mina Creates', handle: '@minacreates',
+    avatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=96&h=96&fit=crop&crop=faces',
+    title: 'CREATOR NOTES', caption: 'Le secret : commencer, apprendre, recommencer. Partagez vos projets !',
+    tags: ['creator', 'community'], image: 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=1200&auto=format&fit=crop',
+    likes: 9700, comments: 216, time: 'il y a 1 j', accent: 'pink'
+  },
+]
+
+const navItems = [
+  { label: 'Accueil', icon: Home },
+  { label: 'Découvrir', icon: Compass },
+  { label: 'Studio créateur', icon: WandSparkles },
+  { label: 'Messages', icon: MessageCircle },
+  { label: 'Profil', icon: UserRound },
+]
+
+function compact(value: number) {
+  return value >= 1000 ? `${(value / 1000).toFixed(value >= 10000 ? 0 : 1)}k` : String(value)
+}
+
+export default function App() {
+  const [activeNav, setActiveNav] = useState('Accueil')
+  const [feed, setFeed] = useState('Pour toi')
+  const [liked, setLiked] = useState<number[]>([])
+  const [saved, setSaved] = useState<number[]>([])
+  const [following, setFollowing] = useState<string[]>([])
+  const [muted, setMuted] = useState(true)
+  const [query, setQuery] = useState('')
+  const [showSearch, setShowSearch] = useState(false)
+  const [notice, setNotice] = useState('')
+
+  const toggle = (list: number[], id: number, setter: (next: number[]) => void) =>
+    setter(list.includes(id) ? list.filter(item => item !== id) : [...list, id])
+
+  const visiblePosts = initialPosts.filter(post =>
+    `${post.creator} ${post.caption} ${post.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase())
+  )
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="#" onClick={() => setActiveNav('Accueil')}>
+          <span className="brand-mark"><Zap size={22} fill="currentColor" /></span>
+          <span>STORM<span className="brand-light">GLOBAL</span><small>ÉDITION</small></span>
+        </a>
+        <div className="side-label">ESPACE PRINCIPAL</div>
+        <nav className="side-nav">
+          {navItems.map(({ label, icon: Icon }) => (
+            <button key={label} className={activeNav === label ? 'nav-item active' : 'nav-item'} onClick={() => setActiveNav(label)}>
+              <Icon size={19} /><span>{label}</span>{label === 'Messages' && <i className="nav-dot" />}
+            </button>
+          ))}
+        </nav>
+        <div className="side-divider" />
+        <div className="side-label">TES UNIVERS</div>
+        <button className="nav-item"><Flame size={19} /><span>Tendances</span></button>
+        <button className="nav-item"><Bookmark size={19} /><span>Favoris</span></button>
+        <button className="nav-item"><Activity size={19} /><span>Activité</span></button>
+        <div className="sidebar-promo">
+          <div className="promo-icon"><Sparkles size={18} /></div>
+          <strong>Libère ta créativité.</strong>
+          <p>Découvre les outils du Studio Storm.</p>
+          <button onClick={() => setActiveNav('Studio créateur')}>Explorer le studio <span>↗</span></button>
+        </div>
+        <div className="sidebar-footer"><ShieldCheck size={14} /> Un espace pour tous les créateurs</div>
+      </aside>
+
+      <main className="main-area">
+        <header className="topbar">
+          <div className="mobile-brand"><span className="brand-mark"><Zap size={18} fill="currentColor" /></span> STORM</div>
+          <div className="breadcrumb"><span>Découvrir</span><span className="crumb-slash">/</span><strong>{activeNav}</strong></div>
+          <div className="top-actions">
+            {showSearch && <input className="search-input" autoFocus placeholder="Rechercher un créateur..." value={query} onChange={e => setQuery(e.target.value)} />}
+            <button className="icon-button" aria-label="Rechercher" onClick={() => setShowSearch(!showSearch)}><Search size={19} /></button>
+            <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotice('Tes notifications apparaîtront ici quand ton compte sera connecté.')}><Bell size={19} /><i /></button>
+            <button className="create-button" onClick={() => setNotice('La création sera activée avec la connexion et le stockage des médias.')}><Plus size={18} /> <span>Créer</span></button>
+            <div className="mini-avatar">S</div>
+          </div>
+        </header>
+
+        <div className="content-wrap">
+          <section className="welcome-row">
+            <div>
+              <div className="eyebrow"><span className="live-pulse" /> LE MONDE DES CRÉATEURS</div>
+              <h1>Ton univers.<br /><span>Sans limites.</span></h1>
+              <p>Découvre les idées, les histoires et les talents qui font vibrer le monde.</p>
+            </div>
+            <div className="welcome-art" aria-hidden="true">
+              <div className="orbit orbit-one" /><div className="orbit orbit-two" />
+              <div className="art-core"><Zap size={38} fill="currentColor" /></div>
+              <span className="float-chip chip-one"><Video size={14} /> Vidéo</span>
+              <span className="float-chip chip-two"><Sparkles size={14} /> Créativité</span>
+            </div>
+          </section>
+
+          <section className="stories-section">
+            <div className="section-heading"><div><h2>À la une</h2><p>Les créateurs que tu pourrais aimer</p></div><button className="text-link">Tout voir <span>→</span></button></div>
+            <div className="stories">
+              <button className="story add-story" onClick={() => setNotice('Connecte-toi pour publier ta première story.')}><span className="story-ring add-ring"><Plus size={22} /></span><span>Ta story</span></button>
+              {[
+                ['Lina Art','https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=faces','story-violet'],
+                ['Kairo','https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=faces','story-cyan'],
+                ['Mina','https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=120&h=120&fit=crop&crop=faces','story-pink'],
+                ['Noah FX','https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&h=120&fit=crop&crop=faces','story-orange'],
+                ['Studio 09','https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=faces','story-green'],
+              ].map(([name, src, color]) => <button className="story" key={name} onClick={() => setNotice(`La story de ${name} sera disponible avec les comptes connectés.`)}><span className={`story-ring ${color}`}><img src={src} alt="" /></span><span>{name}</span></button>)}
+            </div>
+          </section>
+
+          <section className="feed-section">
+            <div className="feed-heading">
+              <div><h2>Ton fil</h2><p>Du contenu sélectionné pour toi</p></div>
+              <div className="feed-tabs">
+                {['Pour toi','Abonnements','Tendances'].map(tab => <button key={tab} onClick={() => setFeed(tab)} className={feed === tab ? 'feed-tab selected' : 'feed-tab'}>{tab}</button>)}
+              </div>
+            </div>
+
+            {feed === 'Abonnements' && <div className="feed-note">Les publications des créateurs que tu suis apparaîtront ici après connexion.</div>}
+            {feed === 'Tendances' && <div className="trending-strip"><Flame size={16} /> En ce moment : <b>#StormOriginal</b><b>#DigitalArt</b><b>#Animation</b></div>}
+
+            <div className="post-list">
+              {visiblePosts.map(post => {
+                const isLiked = liked.includes(post.id)
+                const isSaved = saved.includes(post.id)
+                const isFollowing = following.includes(post.handle)
+                return (
+                  <article className="post-card" key={post.id}>
+                    <div className="post-top">
+                      <img className="avatar" src={post.avatar} alt="" />
+                      <div className="creator-meta"><strong>{post.creator} <ShieldCheck size={13} className="verified" /></strong><span>{post.handle} · {post.time}</span></div>
+                      <button className="more-button" aria-label="Plus d'options"><MoreHorizontal size={21} /></button>
+                    </div>
+                    <div className="post-copy"><h3>{post.title}</h3><p>{post.caption}</p><div className="tags">{post.tags.map(tag => <span key={tag}>#{tag}</span>)}</div></div>
+                    <div className={`post-visual visual-${post.accent}`}>
+                      <img src={post.image} alt={post.title} loading="lazy" />
+                      <div className="visual-shade" />
+                      <div className="visual-label"><span><span className="live-pulse" /> STORM SPOTLIGHT</span><b>{post.title}</b></div>
+                      <button className="sound-button" aria-label="Activer ou couper le son" onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
+                      <span className="visual-index">0{post.id} / 03</span>
+                    </div>
+                    <div className="post-actions">
+                      <div className="action-group">
+                        <button className={isLiked ? 'post-action liked' : 'post-action'} onClick={() => toggle(liked, post.id, setLiked)}><Heart size={19} fill={isLiked ? 'currentColor' : 'none'} /><span>{compact(post.likes + (isLiked ? 1 : 0))}</span></button>
+                        <button className="post-action" onClick={() => setNotice('Les commentaires seront disponibles après connexion.')}><MessageCircle size={19} /><span>{compact(post.comments)}</span></button>
+                        <button className="post-action" onClick={() => setNotice('Le partage sera activé dans la prochaine étape.')}><Share2 size={18} /><span>Partager</span></button>
+                      </div>
+                      <div className="action-group">
+                        <button className={isFollowing ? 'follow-button following' : 'follow-button'} onClick={() => setFollowing(isFollowing ? following.filter(item => item !== post.handle) : [...following, post.handle])}>{isFollowing ? 'Abonné' : 'Suivre'}</button>
+                        <button className={isSaved ? 'post-action saved' : 'post-action'} aria-label="Enregistrer" onClick={() => toggle(saved, post.id, setSaved)}><Bookmark size={19} fill={isSaved ? 'currentColor' : 'none'} /></button>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+              {visiblePosts.length === 0 && <div className="empty-state">Aucun résultat pour « {query} ».</div>}
+            </div>
+          </section>
+        </div>
+      </main>
+
+      <aside className="right-rail">
+        <div className="rail-card profile-card"><div className="profile-cover"><span>STORM MEMBER</span></div><div className="profile-body"><div className="profile-avatar">S</div><strong>Bienvenue sur Storm</strong><span>Ton prochain chapitre commence ici.</span><button onClick={() => setNotice('La création de compte sera branchée à Supabase à la prochaine étape.')}>Créer mon compte <span>→</span></button></div></div>
+        <div className="rail-card trend-card"><div className="rail-title"><h3>En tendance</h3><Flame size={17} /></div>{[['#StormOriginal','12,8 k publications'],['#DigitalArt','8,4 k publications'],['#MangaWorld','6,1 k publications'],['#MotionDesign','4,9 k publications']].map(([tag, count], i) => <button className="trend-row" key={tag} onClick={() => {setQuery(tag.slice(1));setShowSearch(true)}}><span className="trend-number">0{i+1}</span><span><b>{tag}</b><small>{count}</small></span><MoreHorizontal size={17} /></button>)}</div>
+        <div className="rail-card creator-card"><div className="creator-icon"><WandSparkles size={20} /></div><div><b>Le Studio Storm</b><p>Des outils pour donner vie à tes idées.</p></div><button onClick={() => setActiveNav('Studio créateur')}>Découvrir <ChevronDown size={14} /></button></div>
+        <div className="rail-footer">À propos · Règles · Confidentialité<br />© 2026 STORM GLOBAL ÉDITION</div>
+      </aside>
+
+      {notice && <div className="toast" role="status"><span>{notice}</span><button onClick={() => setNotice('')}>OK</button></div>}
+      <nav className="mobile-nav">
+        {[['Accueil',Home],['Découvrir',Compass],['Créer',Plus],['Messages',MessageCircle],['Profil',UserRound]].map(([label, Icon]) => {
+          const NavIcon = Icon as typeof Home
+          return <button key={label as string} className={activeNav === label ? 'mobile-nav-active' : ''} onClick={() => label === 'Créer' ? setNotice('Connecte-toi pour créer une publication.') : setActiveNav(label as string)}><NavIcon size={20} /><span>{label as string}</span></button>
+        })}
+      </nav>
+    </div>
+  )
+}
