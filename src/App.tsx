@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import Discover from './Discover'
+import Profile from './Profile'
 import {
   Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
   MessageCircle, MoreHorizontal, Plus, Search, Share2, ShieldCheck,
@@ -161,7 +162,7 @@ export default function App() {
           </div>
         </header>
 
-        {activeNav === 'Découvrir' ? <Discover /> : <div className="content-wrap home-content">
+        {activeNav === 'Découvrir' ? <Discover /> : activeNav === 'Profil' ? <Profile onNotice={setNotice} /> : <div className="content-wrap home-content">
           <section className="welcome-row">
             <div>
               <div className="eyebrow"><span className="live-pulse" /> LE MONDE DES CRÉATEURS</div>
