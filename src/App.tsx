@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import Discover from './Discover'
 import {
   Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
   MessageCircle, MoreHorizontal, Plus, Search, Share2, ShieldCheck,
@@ -160,7 +161,7 @@ export default function App() {
           </div>
         </header>
 
-        <div className="content-wrap home-content">
+        {activeNav === 'Découvrir' ? <Discover /> : <div className="content-wrap home-content">
           <section className="welcome-row">
             <div>
               <div className="eyebrow"><span className="live-pulse" /> LE MONDE DES CRÉATEURS</div>
@@ -252,7 +253,7 @@ export default function App() {
               {visiblePosts.length === 0 && <div className="empty-state">Aucun résultat pour « {query} ».</div>}
             </div>
           </section>
-        </div>
+        </div>}
       </main>
 
       <aside className="right-rail">
