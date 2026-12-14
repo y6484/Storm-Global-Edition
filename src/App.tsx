@@ -89,7 +89,7 @@ export default function App() {
     }, { root, threshold: [0, 0.35, 0.65, 1] })
     videos.forEach(video => observer.observe(video))
     return () => { observer.disconnect(); videos.forEach(video => video.pause()) }
-  }, [visiblePosts])
+  }, [query, contentFilter])
 
   const toggle = (list: number[], id: number, setter: (next: number[]) => void) =>
     setter(list.includes(id) ? list.filter(item => item !== id) : [...list, id])
