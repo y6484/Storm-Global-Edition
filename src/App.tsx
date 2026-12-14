@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
   MessageCircle, MoreHorizontal, Plus, Search, Share2, ShieldCheck,
@@ -69,6 +69,27 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [showSearch, setShowSearch] = useState(false)
   const [notice, setNotice] = useState('')
+  const feedRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const root = feedRef.current
+    if (!root) return
+    const videos = Array.from(root.querySelectorAll('video'))
+    if (!('IntersectionObserver' in window)) return
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        const video = entry.target as HTMLVideoElement
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+          videos.forEach(other => { if (other !== video) other.pause() })
+          void video.play().catch(() => undefined)
+        } else {
+          video.pause()
+        }
+      })
+    }, { root, threshold: [0, 0.35, 0.65, 1] })
+    videos.forEach(video => observer.observe(video))
+    return () => { observer.disconnect(); videos.forEach(video => video.pause()) }
+  }, [visiblePosts])
 
   const toggle = (list: number[], id: number, setter: (next: number[]) => void) =>
     setter(list.includes(id) ? list.filter(item => item !== id) : [...list, id])
@@ -169,7 +190,7 @@ export default function App() {
                 <button key={value} className={contentFilter === value ? 'content-filter active' : 'content-filter'} onClick={() => setContentFilter(value)}>{label}</button>
               ))}
             </div>
-            <div className="post-list">
+            <div className="post-list" ref={feedRef}>
               {visiblePosts.map(post => {
                 const isLiked = liked.includes(post.id)
                 const isSaved = saved.includes(post.id)
@@ -191,7 +212,7 @@ export default function App() {
                     ) : (
                       <div className={`post-visual visual-${post.accent} ${post.kind === 'video' ? 'video-post' : ''}`}>
                         {post.kind === 'video' && post.videoUrl
-                          ? <video src={post.videoUrl} poster={post.image} muted={muted} loop playsInline controls preload="none" />
+                          ? <video src={post.videoUrl} poster={post.image} muted={muted} loop playsInline preload="metadata" />
                           : <img src={post.image} alt={post.title} loading="lazy" />}
                         <div className="visual-shade" />
                         <div className="visual-label"><span><span className="live-pulse" /> {post.kind === 'video' ? 'STORM VIDEO' : 'STORM SPOTLIGHT'}</span><b>{post.title}</b></div>
