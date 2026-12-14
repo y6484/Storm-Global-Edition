@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Discover from './Discover'
 import Profile from './Profile'
+import './mobile-feed.css'
 import {
   Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
   MessageCircle, MoreHorizontal, Plus, Search, Share2, ShieldCheck,
@@ -238,13 +239,17 @@ export default function App() {
                       </div>
                     )}
                     <div className="post-actions">
+                      <button className={isFollowing ? 'creator-avatar-action following' : 'creator-avatar-action'} aria-label={isFollowing ? 'Ne plus suivre ce créateur' : 'Suivre ce créateur'} onClick={() => setFollowing(isFollowing ? following.filter(item => item !== post.handle) : [...following, post.handle])}>
+                        <img src={post.avatar} alt="" />
+                        <span>{isFollowing ? '✓' : <Plus size={13} />}</span>
+                      </button>
                       <div className="action-group">
                         <button className={isLiked ? 'post-action liked' : 'post-action'} onClick={() => toggle(liked, post.id, setLiked)}><Heart size={19} fill={isLiked ? 'currentColor' : 'none'} /><span>{compact(post.likes + (isLiked ? 1 : 0))}</span></button>
                         <button className="post-action" onClick={() => setNotice('Les commentaires seront disponibles après connexion.')}><MessageCircle size={19} /><span>{compact(post.comments)}</span></button>
                         <button className="post-action" onClick={() => setNotice('Le partage sera activé dans la prochaine étape.')}><Share2 size={18} /><span>Partager</span></button>
                       </div>
                       <div className="action-group">
-                        <button className={isFollowing ? 'follow-button following' : 'follow-button'} onClick={() => setFollowing(isFollowing ? following.filter(item => item !== post.handle) : [...following, post.handle])}>{isFollowing ? 'Abonné' : 'Suivre'}</button>
+                        
                         <button className={isSaved ? 'post-action saved' : 'post-action'} aria-label="Enregistrer" onClick={() => toggle(saved, post.id, setSaved)}><Bookmark size={19} fill={isSaved ? 'currentColor' : 'none'} /></button>
                       </div>
                     </div>
