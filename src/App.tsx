@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
-  MessageCircle, MoreHorizontal, Plus, Search, Send, Share2, ShieldCheck,
+  MessageCircle, MoreHorizontal, Plus, Search, Share2, ShieldCheck,
   Sparkles, UserRound, Video, Volume2, VolumeX, WandSparkles, Zap
 } from 'lucide-react'
 
