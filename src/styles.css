@@ -55,3 +55,10 @@
   .kind-text .post-top{top:15px}
   .mobile-nav{height:65px}
 }
+
+/* Feed video playback and vertical snap */
+@media(max-width:760px){
+  .post-list{height:calc(100svh - 123px);overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+  .immersive-card{height:calc(100svh - 123px);min-height:0;scroll-snap-stop:always}
+  .video-post>video{pointer-events:none}
+}
