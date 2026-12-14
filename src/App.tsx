@@ -18,6 +18,8 @@ type Post = {
   comments: number
   time: string
   accent: string
+  kind: 'image' | 'video' | 'text'
+  videoUrl?: string
 }
 
 const initialPosts: Post[] = [
@@ -26,21 +28,21 @@ const initialPosts: Post[] = [
     avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=96&h=96&fit=crop&crop=faces',
     title: 'NEON DISTRICT', caption: 'Une nouvelle histoire commence. Vous êtes prêts pour le prochain chapitre ?',
     tags: ['art', 'manga', 'original'], image: 'https://images.unsplash.com/photo-1519608487953-e999c86e7455?w=1200&auto=format&fit=crop',
-    likes: 24800, comments: 831, time: 'il y a 2 h', accent: 'violet'
+    likes: 24800, comments: 831, time: 'il y a 2 h', accent: 'violet', kind: 'image'
   },
   {
     id: 2, creator: 'Kairo Motion', handle: '@kairomotion',
     avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=96&h=96&fit=crop&crop=faces',
     title: 'BEYOND THE SKY', caption: 'Quelques secondes de notre prochain court-métrage animé.',
     tags: ['animation', 'motion', 'creative'], image: 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?w=1200&auto=format&fit=crop',
-    likes: 15200, comments: 402, time: 'il y a 5 h', accent: 'cyan'
+    likes: 15200, comments: 402, time: 'il y a 5 h', accent: 'cyan', kind: 'video', videoUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4'
   },
   {
     id: 3, creator: 'Mina Creates', handle: '@minacreates',
     avatar: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=96&h=96&fit=crop&crop=faces',
     title: 'CREATOR NOTES', caption: 'Le secret : commencer, apprendre, recommencer. Partagez vos projets !',
     tags: ['creator', 'community'], image: 'https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=1200&auto=format&fit=crop',
-    likes: 9700, comments: 216, time: 'il y a 1 j', accent: 'pink'
+    likes: 9700, comments: 216, time: 'il y a 1 j', accent: 'pink', kind: 'text'
   },
 ]
 
@@ -59,6 +61,7 @@ function compact(value: number) {
 export default function App() {
   const [activeNav, setActiveNav] = useState('Accueil')
   const [feed, setFeed] = useState('Pour toi')
+  const [contentFilter, setContentFilter] = useState<'all' | 'video' | 'image' | 'text'>('all')
   const [liked, setLiked] = useState<number[]>([])
   const [saved, setSaved] = useState<number[]>([])
   const [following, setFollowing] = useState<string[]>([])
@@ -71,6 +74,7 @@ export default function App() {
     setter(list.includes(id) ? list.filter(item => item !== id) : [...list, id])
 
   const visiblePosts = initialPosts.filter(post =>
+    (contentFilter === 'all' || post.kind === contentFilter) &&
     `${post.creator} ${post.caption} ${post.tags.join(' ')}`.toLowerCase().includes(query.toLowerCase())
   )
 
@@ -156,6 +160,11 @@ export default function App() {
             {feed === 'Abonnements' && <div className="feed-note">Les publications des créateurs que tu suis apparaîtront ici après connexion.</div>}
             {feed === 'Tendances' && <div className="trending-strip"><Flame size={16} /> En ce moment : <b>#StormOriginal</b><b>#DigitalArt</b><b>#Animation</b></div>}
 
+            <div className="content-filters" aria-label="Filtrer les publications">
+              {([['all', 'Tout'], ['video', 'Vidéos'], ['image', 'Photos'], ['text', 'Textes']] as const).map(([value, label]) => (
+                <button key={value} className={contentFilter === value ? 'content-filter active' : 'content-filter'} onClick={() => setContentFilter(value)}>{label}</button>
+              ))}
+            </div>
             <div className="post-list">
               {visiblePosts.map(post => {
                 const isLiked = liked.includes(post.id)
@@ -169,13 +178,23 @@ export default function App() {
                       <button className="more-button" aria-label="Plus d'options"><MoreHorizontal size={21} /></button>
                     </div>
                     <div className="post-copy"><h3>{post.title}</h3><p>{post.caption}</p><div className="tags">{post.tags.map(tag => <span key={tag}>#{tag}</span>)}</div></div>
-                    <div className={`post-visual visual-${post.accent}`}>
-                      <img src={post.image} alt={post.title} loading="lazy" />
-                      <div className="visual-shade" />
-                      <div className="visual-label"><span><span className="live-pulse" /> STORM SPOTLIGHT</span><b>{post.title}</b></div>
-                      <button className="sound-button" aria-label="Activer ou couper le son" onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>
-                      <span className="visual-index">0{post.id} / 03</span>
-                    </div>
+                    {post.kind === 'text' ? (
+                      <div className="text-post-visual">
+                        <span className="text-post-kicker"><Sparkles size={14} /> PENSÉE DE CRÉATEUR</span>
+                        <p>« {post.caption} »</p>
+                        <span className="text-post-signature">— {post.creator}</span>
+                      </div>
+                    ) : (
+                      <div className={`post-visual visual-${post.accent} ${post.kind === 'video' ? 'video-post' : ''}`}>
+                        {post.kind === 'video' && post.videoUrl
+                          ? <video src={post.videoUrl} poster={post.image} muted={muted} loop playsInline controls preload="none" />
+                          : <img src={post.image} alt={post.title} loading="lazy" />}
+                        <div className="visual-shade" />
+                        <div className="visual-label"><span><span className="live-pulse" /> {post.kind === 'video' ? 'STORM VIDEO' : 'STORM SPOTLIGHT'}</span><b>{post.title}</b></div>
+                        {post.kind === 'video' && <button className="sound-button" aria-label="Activer ou couper le son" onClick={() => setMuted(!muted)}>{muted ? <VolumeX size={17} /> : <Volume2 size={17} />}</button>}
+                        <span className="visual-index">{post.kind === 'video' ? 'VIDÉO' : 'PHOTO'}</span>
+                      </div>
+                    )}
                     <div className="post-actions">
                       <div className="action-group">
                         <button className={isLiked ? 'post-action liked' : 'post-action'} onClick={() => toggle(liked, post.id, setLiked)}><Heart size={19} fill={isLiked ? 'currentColor' : 'none'} /><span>{compact(post.likes + (isLiked ? 1 : 0))}</span></button>
