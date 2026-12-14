@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Camera, Grid3X3, Image, LockKeyhole, Pencil, Play, Plus, Settings, UserRound } from 'lucide-react'
+import { Camera, Grid3X3, Image, Pencil, Play, Plus, Settings, UserRound } from 'lucide-react'
 
 type ProfileProps = { onNotice: (message: string) => void }
 
