@@ -76,19 +76,34 @@ export default function App() {
     if (!root) return
     const videos = Array.from(root.querySelectorAll('video'))
     if (!('IntersectionObserver' in window)) return
+    let activeVideo: HTMLVideoElement | null = null
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
         const video = entry.target as HTMLVideoElement
         if (entry.isIntersecting && entry.intersectionRatio >= 0.65) {
+          activeVideo = video
           videos.forEach(other => { if (other !== video) other.pause() })
-          void video.play().catch(() => undefined)
+          if (!document.hidden) void video.play().catch(() => undefined)
         } else {
           video.pause()
+          if (activeVideo === video) activeVideo = null
         }
       })
     }, { root, threshold: [0, 0.35, 0.65, 1] })
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        videos.forEach(video => video.pause())
+      } else if (activeVideo && root.contains(activeVideo)) {
+        void activeVideo.play().catch(() => undefined)
+      }
+    }
+    document.addEventListener('visibilitychange', handleVisibilityChange)
     videos.forEach(video => observer.observe(video))
-    return () => { observer.disconnect(); videos.forEach(video => video.pause()) }
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+      observer.disconnect()
+      videos.forEach(video => video.pause())
+    }
   }, [query, contentFilter])
 
   const toggle = (list: number[], id: number, setter: (next: number[]) => void) =>
