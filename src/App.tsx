@@ -110,6 +110,10 @@ export default function App() {
       <main className="main-area">
         <header className="topbar">
           <div className="mobile-brand"><span className="brand-mark"><Zap size={18} fill="currentColor" /></span> STORM</div>
+          <div className="mobile-feed-switch">
+            <button className={feed === 'Abonnements' ? 'mobile-feed-tab active' : 'mobile-feed-tab'} onClick={() => setFeed('Abonnements')}>Abonnements</button>
+            <button className={feed === 'Pour toi' ? 'mobile-feed-tab active' : 'mobile-feed-tab'} onClick={() => setFeed('Pour toi')}>Pour toi</button>
+          </div>
           <div className="breadcrumb"><span>Découvrir</span><span className="crumb-slash">/</span><strong>{activeNav}</strong></div>
           <div className="top-actions">
             {showSearch && <input className="search-input" autoFocus placeholder="Rechercher un créateur..." value={query} onChange={e => setQuery(e.target.value)} />}
@@ -120,7 +124,7 @@ export default function App() {
           </div>
         </header>
 
-        <div className="content-wrap">
+        <div className="content-wrap home-content">
           <section className="welcome-row">
             <div>
               <div className="eyebrow"><span className="live-pulse" /> LE MONDE DES CRÉATEURS</div>
@@ -171,7 +175,7 @@ export default function App() {
                 const isSaved = saved.includes(post.id)
                 const isFollowing = following.includes(post.handle)
                 return (
-                  <article className="post-card" key={post.id}>
+                  <article className={`post-card immersive-card kind-${post.kind}`} key={post.id}>
                     <div className="post-top">
                       <img className="avatar" src={post.avatar} alt="" />
                       <div className="creator-meta"><strong>{post.creator} <ShieldCheck size={13} className="verified" /></strong><span>{post.handle} · {post.time}</span></div>
