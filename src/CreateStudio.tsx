@@ -13,6 +13,7 @@ export default function CreateStudio({ onBack, onNotice }: CreateStudioProps) {
   const [stage, setStage] = useState<'camera' | 'edit' | 'details'>('camera')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
+  const [musicUrl, setMusicUrl] = useState('')
   const [caption, setCaption] = useState('')
   const [tags, setTags] = useState('')
   const [destination, setDestination] = useState<Destination>('post')
@@ -58,10 +59,23 @@ export default function CreateStudio({ onBack, onNotice }: CreateStudioProps) {
     return () => { cancelled = true }
   }, [stage, mode])
 
+  useEffect(() => {
+    if (!file) { setPreview(''); return }
+    const url = URL.createObjectURL(file)
+    setPreview(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  useEffect(() => {
+    if (!music) { setMusicUrl(''); return }
+    const url = URL.createObjectURL(music)
+    setMusicUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [music])
+
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach(track => track.stop())
-    if (preview) URL.revokeObjectURL(preview)
-  }, [preview])
+  }, [])
 
   const stopCamera = () => {
     streamRef.current?.getTracks().forEach(track => track.stop())
@@ -201,20 +215,20 @@ export default function CreateStudio({ onBack, onNotice }: CreateStudioProps) {
           </header>
           <div className="storm-edit-layout">
             <div className="storm-media-preview">
-              {file?.type.startsWith('video/') ? <video src={URL.createObjectURL(file)} controls playsInline /> :
-                file?.type.startsWith('image/') ? <img src={URL.createObjectURL(file)} alt="Aperçu du média" /> :
+              {file?.type.startsWith('video/') ? <video src={preview} controls playsInline /> :
+                file?.type.startsWith('image/') ? <img src={preview} alt="Aperçu du média" /> :
                 <div className="storm-pdf-card"><FileText size={45} /><b>{file?.name}</b><span>Document manga sélectionné</span></div>}
             </div>
             <div className="storm-edit-actions">
               <button className="storm-action-row" onClick={() => musicRef.current?.click()}><span className="storm-action-icon"><Music2 size={19} /></span><span><b>Ajouter un son</b><small>{music ? music.name : 'Choisir une musique sur ton téléphone'}</small></span><ArrowLeft className="storm-chevron" size={17} /></button>
-              {music && <div className="storm-music-player"><button onClick={toggleMusic}>{playingMusic ? <Pause size={16} /> : <Play size={16} />}</button><span>{music.name}</span><button onClick={() => { setMusic(null); setPlayingMusic(false) }} aria-label="Retirer la musique"><X size={16} /></button><audio ref={musicPlayerRef} src={URL.createObjectURL(music)} onEnded={() => setPlayingMusic(false)} /></div>}
+              {music && <div className="storm-music-player"><button onClick={toggleMusic}>{playingMusic ? <Pause size={16} /> : <Play size={16} />}</button><span>{music.name}</span><button onClick={() => { setMusic(null); setPlayingMusic(false) }} aria-label="Retirer la musique"><X size={16} /></button></div>}
               <button className="storm-action-row" onClick={() => galleryRef.current?.click()}><span className="storm-action-icon"><ImagePlus size={19} /></span><span><b>Changer le média</b><small>Choisir une autre photo ou vidéo</small></span><ArrowLeft className="storm-chevron" size={17} /></button>
               <p className="storm-audio-note"><Mic2 size={14} /> Les musiques intégrées de Storm arriveront avec une bibliothèque de sons autorisés. Pour l’instant, tu peux sélectionner un fichier audio de ton appareil.</p>
             </div>
           </div>
           <input ref={galleryRef} className="storm-hidden-input" type="file" accept="image/*,video/*" onChange={e => setSelectedFile(e.target.files?.[0])} />
           <input ref={musicRef} className="storm-hidden-input" type="file" accept="audio/*" onChange={e => chooseMusic(e.target.files?.[0])} />
-          <audio ref={musicPlayerRef} />
+          <audio ref={musicPlayerRef} src={musicUrl || undefined} onEnded={() => setPlayingMusic(false)} />
           <div className="storm-destination-bar"><button onClick={() => openDetails('story')}>Story</button><button className="selected" onClick={() => openDetails('post')}>Publication <span>→</span></button></div>
         </>
       ) : (
@@ -226,8 +240,8 @@ export default function CreateStudio({ onBack, onNotice }: CreateStudioProps) {
           </header>
           <div className="storm-details-layout">
             <div className="storm-details-preview">
-              {file?.type.startsWith('video/') ? <video src={preview || URL.createObjectURL(file)} controls playsInline /> :
-                file?.type.startsWith('image/') ? <img src={preview || URL.createObjectURL(file)} alt="Aperçu" /> :
+              {file?.type.startsWith('video/') ? <video src={preview} controls playsInline /> :
+                file?.type.startsWith('image/') ? <img src={preview} alt="Aperçu" /> :
                 <div className="storm-pdf-card"><FileText size={40} /><b>{file?.name}</b></div>}
             </div>
             <div className="storm-details-form">
