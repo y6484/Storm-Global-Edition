@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import CreateStudio from './CreateStudio'
+import StoriesBar from './StoriesBar'
 import {
   Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
   MessageCircle, MoreHorizontal, Plus, Search, Share2, ShieldCheck,
@@ -178,19 +179,7 @@ export default function App() {
             </div>
           </section>
 
-          <section className="stories-section">
-            <div className="section-heading"><div><h2>À la une</h2><p>Les créateurs que tu pourrais aimer</p></div><button className="text-link">Tout voir <span>→</span></button></div>
-            <div className="stories">
-              <button className="story add-story" onClick={() => setNotice('Connecte-toi pour publier ta première story.')}><span className="story-ring add-ring"><Plus size={22} /></span><span>Ta story</span></button>
-              {[
-                ['Lina Art','https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=faces','story-violet'],
-                ['Kairo','https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=faces','story-cyan'],
-                ['Mina','https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=120&h=120&fit=crop&crop=faces','story-pink'],
-                ['Noah FX','https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=120&h=120&fit=crop&crop=faces','story-orange'],
-                ['Studio 09','https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=faces','story-green'],
-              ].map(([name, src, color]) => <button className="story" key={name} onClick={() => setNotice(`La story de ${name} sera disponible avec les comptes connectés.`)}><span className={`story-ring ${color}`}><img src={src} alt="" /></span><span>{name}</span></button>)}
-            </div>
-          </section>
+          <StoriesBar onCreate={() => setActiveNav('Créer')} />
 
           <section className="feed-section">
             <div className="feed-heading">
