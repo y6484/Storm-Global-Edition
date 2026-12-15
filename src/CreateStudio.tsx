@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import {
-  ArrowLeft, Camera, ImagePlus, Video, BookOpen, FileText, Hash, X,
+  ArrowLeft, Camera, ImagePlus, BookOpen, FileText, Hash, X,
   Music2, Play, Pause, RotateCcw, Check, Sparkles, Mic2, Search, LogIn
 } from 'lucide-react'
 import { supabase } from './lib/supabase'
