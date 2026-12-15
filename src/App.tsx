@@ -72,6 +72,7 @@ export default function App() {
   const [studioOpen, setStudioOpen] = useState(false)
   const [studioMode, setStudioMode] = useState<'video' | 'photo' | 'story'>('video')
   const [studioPreview, setStudioPreview] = useState('')
+  const [studioPreviewIsImage, setStudioPreviewIsImage] = useState(false)
   const [cameraActive, setCameraActive] = useState(false)
   const [cameraError, setCameraError] = useState('')
   const cameraRef = useRef<HTMLVideoElement>(null)
@@ -129,7 +130,7 @@ export default function App() {
 
   const openStudio = () => { setStudioOpen(true); setCameraActive(false); setCameraError('') }
   const closeStudio = () => { setStudioOpen(false); setCameraActive(false); setStudioPreview('') }
-  const handleMedia = (file?: File) => { if (!file) return; setStudioPreview(URL.createObjectURL(file)); setCameraActive(false) }
+  const handleMedia = (file?: File) => { if (!file) return; setStudioPreview(URL.createObjectURL(file)); setStudioPreviewIsImage(file.type.startsWith('image/')); setCameraActive(false) }
   const toggle = (list: number[], id: number, setter: (next: number[]) => void) =>
     setter(list.includes(id) ? list.filter(item => item !== id) : [...list, id])
 
@@ -295,11 +296,11 @@ export default function App() {
           </div>
           <div className="studio-workspace">
             <div className="studio-preview">
-              {cameraActive ? <video ref={cameraRef} className="studio-camera-video" autoPlay muted playsInline/> : studioPreview ? <video className="studio-camera-video" src={studioPreview} controls playsInline/> : <div className="studio-empty-preview"><div className="studio-camera-icon"><Camera size={30}/></div><b>{studioMode==='story'?'Prépare ta story':studioMode==='photo'?'Capture ton moment':'Lance ta création vidéo'}</b><span>Utilise ta caméra ou importe un média.</span></div>}
+              {cameraActive ? <video ref={cameraRef} className="studio-camera-video" autoPlay muted playsInline/> : studioPreview ? (studioPreviewIsImage ? <img className="studio-camera-video" src={studioPreview} alt="Aperçu du média sélectionné"/> : <video className="studio-camera-video" src={studioPreview} controls playsInline/>) : <div className="studio-empty-preview"><div className="studio-camera-icon"><Camera size={30}/></div><b>{studioMode==='story'?'Prépare ta story':studioMode==='photo'?'Capture ton moment':'Lance ta création vidéo'}</b><span>Utilise ta caméra ou importe un média.</span></div>}
               {cameraError && <div className="studio-error">{cameraError}</div>}
             </div>
             <div className="studio-actions">
-              <button className="studio-action primary" onClick={()=>{setStudioPreview('');setCameraError('');setCameraActive(true)}}><Camera size={19}/><span><b>Ouvrir la caméra</b><small>Utiliser la caméra de ton appareil</small></span></button>
+              <button className="studio-action primary" onClick={()=>{setStudioPreview('');setStudioPreviewIsImage(false);setCameraError('');setCameraActive(true)}}><Camera size={19}/><span><b>Ouvrir la caméra</b><small>Utiliser la caméra de ton appareil</small></span></button>
               <label className="studio-action"><ImagePlus size={19}/><span><b>Galerie</b><small>Choisir une photo ou vidéo</small></span><input type="file" accept={studioMode==='photo'?'image/*':studioMode==='video'?'video/*':'image/*,video/*'} onChange={e=>handleMedia(e.target.files?.[0])}/></label>
               <button className="studio-action" onClick={()=>setNotice('La bibliothèque musicale Storm sera connectée à un catalogue dont les droits de diffusion sont vérifiés.')}><Music2 size={19}/><span><b>Ajouter une musique</b><small>Bibliothèque musicale Storm</small></span><span className="studio-soon">EN PRÉPARATION</span></button>
             </div>
