@@ -95,3 +95,64 @@
 .studio-footer button{border:0;border-radius:10px;background:linear-gradient(110deg,#9b78ff,#7554d6);padding:11px 17px;color:white;font-size:10px;font-weight:800;white-space:nowrap}
 .studio-footer button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:600px){.studio-backdrop{padding:0;align-items:end}.studio-panel{width:100%;max-height:94svh;border-radius:22px 22px 0 0;padding:21px 16px calc(18px + env(safe-area-inset-bottom))}.studio-header h2{font-size:25px}.studio-tabs{margin:18px 0 12px}.studio-tab{padding:10px 5px;font-size:10px}.studio-workspace{grid-template-columns:1fr}.studio-preview{min-height:220px;max-height:38svh}.studio-camera-video{min-height:220px;max-height:38svh}.studio-actions{display:grid;grid-template-columns:1fr 1fr}.studio-action{min-height:64px;padding:9px;gap:8px}.studio-action:nth-child(3){grid-column:1/-1}.studio-action b{font-size:10px}.studio-action small{font-size:8px}.studio-soon{font-size:6px}.studio-footer{align-items:flex-end}.studio-footer>span{max-width:55%}}
+
+
+/* Creator profile and account drawer */
+.content-hidden{display:none!important}
+.menu-trigger{width:36px;height:36px;border:1px solid var(--line);border-radius:11px;background:#14141f;color:#b8b6c7;display:grid;place-items:center}
+.menu-trigger:hover{color:#fff;border-color:#9b78ff88}
+.creator-profile-page{max-width:820px;margin:0 auto;padding:26px 38px 80px}
+.creator-cover{height:190px;border-radius:18px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 75% 20%,#62e3d866,transparent 24%),radial-gradient(ellipse at 30% 80%,#8c69f188,transparent 45%),linear-gradient(120deg,#171421,#25203a 55%,#103238);display:flex;align-items:flex-start;justify-content:flex-end;padding:15px}
+.creator-cover:before,.creator-cover:after{content:"";position:absolute;border:1px solid #ffffff20;border-radius:50%;width:320px;height:180px;right:12%;top:20px;transform:rotate(-20deg)}
+.creator-cover:after{width:220px;height:270px;right:20%;top:-40px;transform:rotate(40deg)}
+.creator-cover>span{position:absolute;left:22px;bottom:20px;font:700 19px 'Space Grotesk';letter-spacing:3px;color:#ffffffaa}
+.creator-cover button,.creator-profile-actions button{position:relative;z-index:1;border:1px solid #ffffff35;border-radius:9px;background:#09090f66;color:white;padding:9px 12px;font-size:9px;font-weight:700;display:flex;align-items:center;gap:7px}
+.creator-profile-head{position:relative;padding:0 12px 20px}
+.creator-profile-avatar{width:88px;height:88px;border-radius:25px;border:5px solid var(--bg);background:linear-gradient(145deg,#a17eff,#55ded6);display:grid;place-items:center;font:700 32px 'Space Grotesk';margin-top:-42px;position:relative;color:#10101a}
+.online-dot{position:absolute;width:13px;height:13px;border-radius:50%;background:#58dfbd;border:3px solid var(--bg);right:0;bottom:3px}
+.creator-profile-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:-37px;min-height:38px}
+.creator-profile-actions .profile-edit{background:#8d6be9;border-color:#8d6be9}
+.creator-profile-head h1{font:700 25px 'Space Grotesk';margin:15px 0 3px}
+.creator-profile-head>p:not(.profile-bio){font-size:11px;color:#89869b;margin:0}
+.profile-stats{display:flex;gap:32px;margin-top:21px}
+.profile-stats div{display:grid;gap:3px}
+.profile-stats b{font:700 17px 'Space Grotesk'}
+.profile-stats span{font-size:10px;color:#89869b}
+.profile-bio{font-size:11px;line-height:1.6;color:#b7b3c5;max-width:520px;margin:16px 0 0}
+.profile-tabs{height:60px;display:flex;align-items:stretch;justify-content:space-around;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.profile-tabs button{min-width:52px;display:flex;align-items:center;justify-content:center;gap:7px;border:0;border-bottom:2px solid transparent;background:none;color:#858397;font-size:10px}
+.profile-tabs button.selected{border-bottom-color:#a98aff;color:#f4f0ff}
+.profile-post-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;margin-top:4px}
+.profile-post-tile{height:235px;position:relative;overflow:hidden;border:0;background:#151522;padding:0}
+.profile-post-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.profile-post-tile:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#0009)}
+.profile-post-tile>span{position:absolute;z-index:1;left:10px;bottom:10px;display:flex;align-items:center;gap:5px;color:#fff;font-size:10px}
+.profile-empty{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#a995ee}
+.profile-empty b{font:600 14px 'Space Grotesk';color:#eee}
+.profile-empty span{font-size:10px;color:#858397}
+.storm-menu-backdrop{position:fixed;inset:0;z-index:40;background:#0009;backdrop-filter:blur(3px);display:flex;justify-content:flex-end}
+.storm-menu{height:100%;width:min(440px,88vw);overflow:auto;background:#fff;color:#15151b;box-shadow:-20px 0 60px #0004;padding:28px 25px}
+.storm-menu-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:25px;font:700 18px 'Space Grotesk'}
+.storm-menu-head button{border:0;background:#f1f1f4;color:#333;border-radius:50%;width:34px;height:34px;display:grid;place-items:center}
+.storm-menu-group{padding:16px 0;border-bottom:1px solid #e7e7eb}
+.storm-menu-group>span{display:block;color:#888891;font-size:11px;font-weight:700;margin:0 0 8px}
+.storm-menu-group>button{width:100%;min-height:57px;display:flex;align-items:center;gap:15px;border:0;background:none;color:#16161b;text-align:left;font-size:16px;font-weight:600;padding:8px 0}
+.storm-menu-group>button svg:first-child{width:22px;height:22px;stroke-width:2}
+.storm-menu-group>button svg:last-child{width:17px;height:17px;margin-left:auto;color:#92929a;transform:rotate(-90deg)}
+@media(max-width:760px){
+ .menu-trigger{width:32px;height:32px;border-radius:10px}
+ .creator-profile-page{padding:0 0 30px}
+ .creator-cover{height:155px;border-radius:0}
+ .creator-profile-head{padding:0 16px 18px}
+ .creator-profile-avatar{width:76px;height:76px;border-radius:23px;margin-top:-36px}
+ .creator-profile-actions{margin-top:-32px}
+ .creator-profile-actions button{padding:8px;font-size:8px}
+ .creator-profile-head h1{font-size:22px;margin-top:14px}
+ .profile-stats{gap:26px;margin-top:18px}
+ .profile-tabs{height:58px}
+ .profile-tabs button{flex:1;gap:0;flex-direction:column;font-size:8px}
+ .profile-post-grid{gap:2px}
+ .profile-post-tile{height:clamp(130px,42vw,220px)}
+ .storm-menu{width:min(410px,88vw);padding:24px 20px}
+ .storm-menu-group>button{font-size:15px;min-height:54px}
+}
