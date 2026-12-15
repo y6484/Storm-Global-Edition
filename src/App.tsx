@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Activity, Bell, Bookmark, Camera, ChevronDown, Compass, Flame, Heart, Home,
   ImagePlus, MessageCircle, MoreHorizontal, Music2, Plus, Search, Share2, ShieldCheck,
-  Sparkles, UserRound, Video, Volume2, VolumeX, WandSparkles, X, Zap
+  Sparkles, UserRound, Video, Volume2, VolumeX, WandSparkles, X, Zap, Menu, Wallet,
+  Clock3, Download, QrCode, Settings, Lock, Repeat2, Grid3X3
 } from 'lucide-react'
 
 type Post = {
@@ -70,6 +71,8 @@ export default function App() {
   const [showSearch, setShowSearch] = useState(false)
   const [notice, setNotice] = useState('')
   const [studioOpen, setStudioOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [profileTab, setProfileTab] = useState('Publications')
   const [studioMode, setStudioMode] = useState<'video' | 'photo' | 'story'>('video')
   const [studioPreview, setStudioPreview] = useState('')
   const [studioPreviewIsImage, setStudioPreviewIsImage] = useState(false)
@@ -181,11 +184,12 @@ export default function App() {
             <button className="icon-button" aria-label="Rechercher" onClick={() => setShowSearch(!showSearch)}><Search size={19} /></button>
             <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotice('Tes notifications apparaîtront ici quand ton compte sera connecté.')}><Bell size={19} /><i /></button>
             <button className="create-button" onClick={openStudio}><Plus size={18} /> <span>Créer</span></button>
-            <div className="mini-avatar">S</div>
+            <button className="menu-trigger" aria-label="Ouvrir le menu" onClick={() => setMenuOpen(true)}><Menu size={20}/></button>
+            <button className="mini-avatar" aria-label="Ouvrir mon profil" onClick={() => setActiveNav('Profil')}>S</button>
           </div>
         </header>
 
-        <div className="content-wrap home-content">
+        <div className={`content-wrap home-content ${activeNav === 'Profil' ? 'content-hidden' : ''}`}>
           <section className="welcome-row">
             <div>
               <div className="eyebrow"><span className="live-pulse" /> LE MONDE DES CRÉATEURS</div>
@@ -278,6 +282,20 @@ export default function App() {
             </div>
           </section>
         </div>
+        {activeNav === 'Profil' && <section className="creator-profile-page">
+          <div className="creator-cover"><span>STORM CREATOR</span><button onClick={() => setNotice('La personnalisation de la couverture sera disponible avec ton compte.')}>Modifier la couverture</button></div>
+          <div className="creator-profile-head">
+            <div className="creator-profile-avatar">S<span className="online-dot"/></div>
+            <div className="creator-profile-actions"><button onClick={() => setNotice('Le partage du profil sera activé bientôt.')}><Share2 size={16}/> Partager</button><button className="profile-edit" onClick={() => setNotice('La modification du profil sera disponible après connexion.')}><Settings size={16}/> Modifier le profil</button></div>
+            <h1>Mon profil créateur</h1><p>@stormcreator · Créateur Manga Storm</p>
+            <div className="profile-stats"><div><b>0</b><span>Suivis</span></div><div><b>0</b><span>Abonnés</span></div><div><b>{initialPosts.length}</b><span>J'aime</span></div></div>
+            <p className="profile-bio">Bienvenue dans mon univers créatif ✨ Manga, dessins, histoires et animations.</p>
+          </div>
+          <div className="profile-tabs">
+            {['Publications','Privé','Reposts','Favoris','J’aime'].map((tab, i) => { const Icon = [Grid3X3,Lock,Repeat2,Bookmark,Heart][i]; return <button key={tab} className={profileTab===tab?'selected':''} onClick={()=>setProfileTab(tab)}><Icon size={19}/><span>{tab}</span></button> })}
+          </div>
+          {profileTab === 'Publications' ? <div className="profile-post-grid">{initialPosts.map(post=><button key={post.id} className="profile-post-tile" onClick={()=>setNotice('La lecture détaillée de cette publication sera reliée au profil créateur.')}><img src={post.image} alt={post.title}/><span><Video size={14}/>{compact(post.likes)}</span></button>)}</div> : <div className="profile-empty"><Bookmark size={25}/><b>{profileTab}</b><span>Ton espace {profileTab.toLowerCase()} apparaîtra ici.</span></div>}
+        </section>}
       </main>
 
       <aside className="right-rail">
@@ -288,6 +306,15 @@ export default function App() {
       </aside>
 
 
+      {menuOpen && <div className="storm-menu-backdrop" onClick={()=>setMenuOpen(false)}>
+        <aside className="storm-menu" onClick={e=>e.stopPropagation()}>
+          <div className="storm-menu-head"><b>Menu Manga Storm</b><button onClick={()=>setMenuOpen(false)} aria-label="Fermer le menu"><X size={20}/></button></div>
+          <div className="storm-menu-group"><span>RESSOURCES</span><button onClick={()=>{setMenuOpen(false);setNotice('Ton portefeuille apparaîtra ici après activation des paiements.')}}><Wallet/>Portefeuille<ChevronDown/></button></div>
+          <div className="storm-menu-group"><span>OUTILS PERSONNELS</span><button onClick={()=>{setMenuOpen(false);setNotice('Ton centre des activités affichera tes interactions.')}}><Clock3/>Centre des activités<ChevronDown/></button><button onClick={()=>{setMenuOpen(false);setNotice('Les vidéos hors ligne seront disponibles après activation du téléchargement.')}}><Download/>Vidéos hors ligne<ChevronDown/></button><button onClick={()=>{setMenuOpen(false);setNotice('Ton code QR de profil sera généré avec ton compte.')}}><QrCode/>Ton code QR<ChevronDown/></button></div>
+          <div className="storm-menu-group"><span>CRÉATION ET PROFESSIONNEL</span><button onClick={()=>{setMenuOpen(false);setActiveNav('Studio créateur')}}><WandSparkles/>Studio créateur<ChevronDown/></button><button onClick={()=>{setMenuOpen(false);setNotice('Les outils de promotion seront activés plus tard.')}}><Flame/>Promouvoir<ChevronDown/></button></div>
+          <div className="storm-menu-group"><button onClick={()=>{setMenuOpen(false);setNotice('Les paramètres du compte seront disponibles après connexion.')}}><Settings/>Paramètres et confidentialité<ChevronDown/></button></div>
+        </aside>
+      </div>}
       {studioOpen && <div className="studio-backdrop" role="presentation" onClick={closeStudio}>
         <section className="studio-panel" role="dialog" aria-modal="true" aria-label="Studio de création Storm" onClick={e => e.stopPropagation()}>
           <header className="studio-header"><div><span className="studio-kicker"><Sparkles size={14}/> STORM CREATOR STUDIO</span><h2>Crée quelque chose.</h2><p>Ton idée mérite de prendre vie.</p></div><button className="studio-close" onClick={closeStudio} aria-label="Fermer"><X size={21}/></button></header>
