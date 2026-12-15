@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft, Camera, ImagePlus, Video, BookOpen, FileText, Hash, X,
-  Music2, Play, Pause, RotateCcw, Check, Sparkles, Upload, Mic2
+  Music2, Play, Pause, RotateCcw, Check, Sparkles, Mic2
 } from 'lucide-react'
 
 type CreateStudioProps = { onBack: () => void; onNotice: (message: string) => void }
@@ -160,10 +160,6 @@ export default function CreateStudio({ onBack, onNotice }: CreateStudioProps) {
     onNotice(destination === 'story'
       ? 'Ton aperçu de Story est prêt. La publication des Stories sera activée avec le serveur.'
       : 'Ta publication est prête en aperçu. La mise en ligne sera activée après connexion au serveur.')
-  }
-
-  const reset = () => {
-    setFile(null); setMusic(null); setCaption(''); setTags(''); setStage('camera')
   }
 
   return (
