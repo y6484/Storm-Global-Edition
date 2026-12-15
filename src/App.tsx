@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
-  MessageCircle, MoreHorizontal, Plus, Search, Share2, ShieldCheck,
-  Sparkles, UserRound, Video, Volume2, VolumeX, WandSparkles, Zap
+  Activity, Bell, Bookmark, Camera, ChevronDown, Compass, Flame, Heart, Home,
+  ImagePlus, MessageCircle, MoreHorizontal, Music2, Plus, Search, Share2, ShieldCheck,
+  Sparkles, UserRound, Video, Volume2, VolumeX, WandSparkles, X, Zap
 } from 'lucide-react'
 
 type Post = {
@@ -69,7 +69,28 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [showSearch, setShowSearch] = useState(false)
   const [notice, setNotice] = useState('')
+  const [studioOpen, setStudioOpen] = useState(false)
+  const [studioMode, setStudioMode] = useState<'video' | 'photo' | 'story'>('video')
+  const [studioPreview, setStudioPreview] = useState('')
+  const [cameraActive, setCameraActive] = useState(false)
+  const [cameraError, setCameraError] = useState('')
+  const cameraRef = useRef<HTMLVideoElement>(null)
+  const mediaStreamRef = useRef<MediaStream | null>(null)
   const feedRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!cameraActive) return
+    let cancelled = false
+    navigator.mediaDevices?.getUserMedia({ video: { facingMode: 'environment' }, audio: studioMode === 'video' })
+      .then(stream => {
+        if (cancelled) { stream.getTracks().forEach(track => track.stop()); return }
+        mediaStreamRef.current = stream
+        if (cameraRef.current) { cameraRef.current.srcObject = stream; void cameraRef.current.play().catch(() => undefined) }
+        setCameraError('')
+      })
+      .catch(() => setCameraError('Caméra indisponible ou autorisation refusée. Tu peux choisir un média dans ta galerie.'))
+    return () => { cancelled = true; mediaStreamRef.current?.getTracks().forEach(track => track.stop()); mediaStreamRef.current = null }
+  }, [cameraActive, studioMode])
 
   useEffect(() => {
     const root = feedRef.current
@@ -106,6 +127,9 @@ export default function App() {
     }
   }, [query, contentFilter])
 
+  const openStudio = () => { setStudioOpen(true); setCameraActive(false); setCameraError('') }
+  const closeStudio = () => { setStudioOpen(false); setCameraActive(false); setStudioPreview('') }
+  const handleMedia = (file?: File) => { if (!file) return; setStudioPreview(URL.createObjectURL(file)); setCameraActive(false) }
   const toggle = (list: number[], id: number, setter: (next: number[]) => void) =>
     setter(list.includes(id) ? list.filter(item => item !== id) : [...list, id])
 
@@ -155,7 +179,7 @@ export default function App() {
             {showSearch && <input className="search-input" autoFocus placeholder="Rechercher un créateur..." value={query} onChange={e => setQuery(e.target.value)} />}
             <button className="icon-button" aria-label="Rechercher" onClick={() => setShowSearch(!showSearch)}><Search size={19} /></button>
             <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotice('Tes notifications apparaîtront ici quand ton compte sera connecté.')}><Bell size={19} /><i /></button>
-            <button className="create-button" onClick={() => setNotice('La création sera activée avec la connexion et le stockage des médias.')}><Plus size={18} /> <span>Créer</span></button>
+            <button className="create-button" onClick={openStudio}><Plus size={18} /> <span>Créer</span></button>
             <div className="mini-avatar">S</div>
           </div>
         </header>
@@ -178,7 +202,7 @@ export default function App() {
           <section className="stories-section">
             <div className="section-heading"><div><h2>À la une</h2><p>Les créateurs que tu pourrais aimer</p></div><button className="text-link">Tout voir <span>→</span></button></div>
             <div className="stories">
-              <button className="story add-story" onClick={() => setNotice('Connecte-toi pour publier ta première story.')}><span className="story-ring add-ring"><Plus size={22} /></span><span>Ta story</span></button>
+              <button className="story add-story" onClick={() => { setStudioMode('story'); openStudio() }}><span className="story-ring add-ring"><Plus size={22} /></span><span>Ta story</span></button>
               {[
                 ['Lina Art','https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=120&h=120&fit=crop&crop=faces','story-violet'],
                 ['Kairo','https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=120&h=120&fit=crop&crop=faces','story-cyan'],
@@ -262,11 +286,32 @@ export default function App() {
         <div className="rail-footer">À propos · Règles · Confidentialité<br />© 2026 STORM GLOBAL ÉDITION</div>
       </aside>
 
+
+      {studioOpen && <div className="studio-backdrop" role="presentation" onClick={closeStudio}>
+        <section className="studio-panel" role="dialog" aria-modal="true" aria-label="Studio de création Storm" onClick={e => e.stopPropagation()}>
+          <header className="studio-header"><div><span className="studio-kicker"><Sparkles size={14}/> STORM CREATOR STUDIO</span><h2>Crée quelque chose.</h2><p>Ton idée mérite de prendre vie.</p></div><button className="studio-close" onClick={closeStudio} aria-label="Fermer"><X size={21}/></button></header>
+          <div className="studio-tabs">
+            {([['video','Vidéo',Video],['photo','Photo',ImagePlus],['story','Story',Sparkles]] as const).map(([mode,label,Icon]) => <button key={mode} className={studioMode===mode?'studio-tab active':'studio-tab'} onClick={()=>{setStudioMode(mode);setCameraActive(false)}}><Icon size={17}/>{label}</button>)}
+          </div>
+          <div className="studio-workspace">
+            <div className="studio-preview">
+              {cameraActive ? <video ref={cameraRef} className="studio-camera-video" autoPlay muted playsInline/> : studioPreview ? <video className="studio-camera-video" src={studioPreview} controls playsInline/> : <div className="studio-empty-preview"><div className="studio-camera-icon"><Camera size={30}/></div><b>{studioMode==='story'?'Prépare ta story':studioMode==='photo'?'Capture ton moment':'Lance ta création vidéo'}</b><span>Utilise ta caméra ou importe un média.</span></div>}
+              {cameraError && <div className="studio-error">{cameraError}</div>}
+            </div>
+            <div className="studio-actions">
+              <button className="studio-action primary" onClick={()=>{setStudioPreview('');setCameraError('');setCameraActive(true)}}><Camera size={19}/><span><b>Ouvrir la caméra</b><small>Utiliser la caméra de ton appareil</small></span></button>
+              <label className="studio-action"><ImagePlus size={19}/><span><b>Galerie</b><small>Choisir une photo ou vidéo</small></span><input type="file" accept={studioMode==='photo'?'image/*':studioMode==='video'?'video/*':'image/*,video/*'} onChange={e=>handleMedia(e.target.files?.[0])}/></label>
+              <button className="studio-action" onClick={()=>setNotice('La bibliothèque musicale Storm sera connectée à un catalogue dont les droits de diffusion sont vérifiés.')}><Music2 size={19}/><span><b>Ajouter une musique</b><small>Bibliothèque musicale Storm</small></span><span className="studio-soon">EN PRÉPARATION</span></button>
+            </div>
+          </div>
+          <footer className="studio-footer"><span>Les médias restent sur ton appareil tant que tu ne les publies pas.</span><button disabled={!studioPreview} onClick={()=>setNotice('Sélection prête. La publication sera activée avec le stockage sécurisé et les comptes créateurs.')}>Continuer <span>→</span></button></footer>
+        </section>
+      </div>}
       {notice && <div className="toast" role="status"><span>{notice}</span><button onClick={() => setNotice('')}>OK</button></div>}
       <nav className="mobile-nav">
         {[['Accueil',Home],['Découvrir',Compass],['Créer',Plus],['Messages',MessageCircle],['Profil',UserRound]].map(([label, Icon]) => {
           const NavIcon = Icon as typeof Home
-          return <button key={label as string} className={activeNav === label ? 'mobile-nav-active' : ''} onClick={() => label === 'Créer' ? setNotice('Connecte-toi pour créer une publication.') : setActiveNav(label as string)}><NavIcon size={20} /><span>{label as string}</span></button>
+          return <button key={label as string} className={activeNav === label ? 'mobile-nav-active' : ''} onClick={() => label === 'Créer' ? openStudio() : setActiveNav(label as string)}><NavIcon size={20} /><span>{label as string}</span></button>
         })}
       </nav>
     </div>
