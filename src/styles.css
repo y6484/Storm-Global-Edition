@@ -62,3 +62,36 @@
   .immersive-card{height:calc(100svh - 123px);min-height:0;scroll-snap-stop:always}
   .video-post>video{pointer-events:none}
 }
+
+/* Storm Creator Studio */
+.studio-backdrop{position:fixed;inset:0;z-index:30;background:#05050bdc;backdrop-filter:blur(12px);display:grid;place-items:center;padding:22px}
+.studio-panel{width:min(760px,100%);max-height:min(90vh,850px);overflow:auto;border:1px solid #a88aff45;border-radius:23px;background:radial-gradient(ellipse at 90% 0%,#7855d52a,transparent 42%),#11111b;box-shadow:0 30px 100px #000b;padding:27px}
+.studio-header{display:flex;justify-content:space-between;align-items:flex-start}
+.studio-kicker{display:flex;align-items:center;gap:7px;color:#bca6ff;font-size:9px;font-weight:800;letter-spacing:1.6px}
+.studio-header h2{font:700 29px 'Space Grotesk';letter-spacing:-1px;margin:12px 0 4px}
+.studio-header p{font-size:11px;color:#9290a3;margin:0}
+.studio-close{width:36px;height:36px;border:1px solid var(--line);border-radius:11px;background:#ffffff08;color:#aaa7bb;display:grid;place-items:center}
+.studio-tabs{display:flex;gap:8px;margin:24px 0 15px}
+.studio-tab{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#ffffff05;color:#9290a3;font-size:11px;font-weight:700}
+.studio-tab.active{border-color:#a78aff99;background:#9b78ff20;color:#d5c6ff}
+.studio-workspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);gap:15px}
+.studio-preview{min-height:300px;position:relative;overflow:hidden;border:1px solid #ffffff14;border-radius:16px;background:radial-gradient(ellipse at 50% 35%,#4b3b7a66,transparent 55%),#090910;display:grid;place-items:center}
+.studio-empty-preview{display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px;gap:10px}
+.studio-camera-icon{width:62px;height:62px;border-radius:20px;background:#9b78ff20;color:#c1aaff;display:grid;place-items:center}
+.studio-empty-preview b{font:600 14px 'Space Grotesk'}
+.studio-empty-preview span{font-size:10px;color:#8f8b9f}
+.studio-camera-video{width:100%;height:100%;min-height:300px;max-height:430px;object-fit:contain;background:#050508}
+.studio-error{position:absolute;bottom:10px;left:10px;right:10px;border:1px solid #ff9a9a55;background:#241519ed;color:#ffc0c0;border-radius:9px;padding:9px;font-size:10px;line-height:1.4}
+.studio-actions{display:flex;flex-direction:column;gap:10px}
+.studio-action{position:relative;display:flex;align-items:center;gap:12px;min-height:67px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#ffffff05;color:#bba7ff;text-align:left;cursor:pointer}
+.studio-action.primary{background:linear-gradient(110deg,#9b78ff26,#54e4e012);border-color:#a78aff66}
+.studio-action span:nth-child(2){display:grid;gap:4px;flex:1}
+.studio-action b{font-size:11px;color:#f1eff8}
+.studio-action small{font-size:9px;color:#89869b}
+.studio-action input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.studio-soon{font-size:7px;font-weight:800;letter-spacing:.5px;color:#8e86a7;text-align:right}
+.studio-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.studio-footer>span{font-size:9px;line-height:1.5;color:#777589}
+.studio-footer button{border:0;border-radius:10px;background:linear-gradient(110deg,#9b78ff,#7554d6);padding:11px 17px;color:white;font-size:10px;font-weight:800;white-space:nowrap}
+.studio-footer button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:600px){.studio-backdrop{padding:0;align-items:end}.studio-panel{width:100%;max-height:94svh;border-radius:22px 22px 0 0;padding:21px 16px calc(18px + env(safe-area-inset-bottom))}.studio-header h2{font-size:25px}.studio-tabs{margin:18px 0 12px}.studio-tab{padding:10px 5px;font-size:10px}.studio-workspace{grid-template-columns:1fr}.studio-preview{min-height:220px;max-height:38svh}.studio-camera-video{min-height:220px;max-height:38svh}.studio-actions{display:grid;grid-template-columns:1fr 1fr}.studio-action{min-height:64px;padding:9px;gap:8px}.studio-action:nth-child(3){grid-column:1/-1}.studio-action b{font-size:10px}.studio-action small{font-size:8px}.studio-soon{font-size:6px}.studio-footer{align-items:flex-end}.studio-footer>span{max-width:55%}}
