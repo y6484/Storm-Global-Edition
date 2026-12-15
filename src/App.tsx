@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import CreateStudio from './CreateStudio'
 import {
   Activity, Bell, Bookmark, ChevronDown, Compass, Flame, Heart, Home,
   MessageCircle, MoreHorizontal, Plus, Search, Share2, ShieldCheck,
@@ -49,6 +50,7 @@ const initialPosts: Post[] = [
 const navItems = [
   { label: 'Accueil', icon: Home },
   { label: 'Découvrir', icon: Compass },
+  { label: 'Créer', icon: Plus },
   { label: 'Studio créateur', icon: WandSparkles },
   { label: 'Messages', icon: MessageCircle },
   { label: 'Profil', icon: UserRound },
@@ -155,11 +157,12 @@ export default function App() {
             {showSearch && <input className="search-input" autoFocus placeholder="Rechercher un créateur..." value={query} onChange={e => setQuery(e.target.value)} />}
             <button className="icon-button" aria-label="Rechercher" onClick={() => setShowSearch(!showSearch)}><Search size={19} /></button>
             <button className="icon-button notification-button" aria-label="Notifications" onClick={() => setNotice('Tes notifications apparaîtront ici quand ton compte sera connecté.')}><Bell size={19} /><i /></button>
-            <button className="create-button" onClick={() => setNotice('La création sera activée avec la connexion et le stockage des médias.')}><Plus size={18} /> <span>Créer</span></button>
+            <button className="create-button" onClick={() => setActiveNav('Créer')}><Plus size={18} /> <span>Créer</span></button>
             <div className="mini-avatar">S</div>
           </div>
         </header>
 
+        {activeNav === 'Créer' ? <CreateStudio onBack={() => setActiveNav('Accueil')} onNotice={setNotice} /> : (
         <div className="content-wrap home-content">
           <section className="welcome-row">
             <div>
@@ -253,6 +256,7 @@ export default function App() {
             </div>
           </section>
         </div>
+        )}
       </main>
 
       <aside className="right-rail">
@@ -266,7 +270,7 @@ export default function App() {
       <nav className="mobile-nav">
         {[['Accueil',Home],['Découvrir',Compass],['Créer',Plus],['Messages',MessageCircle],['Profil',UserRound]].map(([label, Icon]) => {
           const NavIcon = Icon as typeof Home
-          return <button key={label as string} className={activeNav === label ? 'mobile-nav-active' : ''} onClick={() => label === 'Créer' ? setNotice('Connecte-toi pour créer une publication.') : setActiveNav(label as string)}><NavIcon size={20} /><span>{label as string}</span></button>
+          return <button key={label as string} className={activeNav === label ? 'mobile-nav-active' : ''} onClick={() => setActiveNav(label as string)}><NavIcon size={20} /><span>{label as string}</span></button>
         })}
       </nav>
     </div>
