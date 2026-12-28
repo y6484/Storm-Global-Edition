@@ -1,18 +1,28 @@
 # MINI EMPEREUR — prototype Android
 
-Jeu original 2D en vue de côté, paysage, avec commandes tactiles.
+Jeu original 2D en vue de côté, paysage, pensé pour Android.
 
-## Déjà présent dans le prototype
-- Déplacement gauche/droite, saut et jetpack avec carburant rechargeable.
-- Tir tactile.
-- Entraînement contre un bot mobile qui poursuit le joueur et riposte.
-- Points, vie du joueur et barre de vie du bot.
-- Export Android arm64 et permission Internet activée.
+## Les trois modes de jeu prévus
 
-## Multijoueur : architecture préparée
-Le script `scripts/network_manager.gd` ajoute une couche ENet pour héberger une partie, rejoindre un serveur par adresse IP, transmettre les entrées et diffuser un état de partie. La limite technique configurée est de 20 connexions.
+1. **Solo hors ligne** : jouer sans Wi-Fi ni données mobiles contre des bots. Cette partie doit fonctionner localement sur le téléphone, sans serveur.
+2. **Multijoueur local hors ligne** : des téléphones proches se rejoignent sur le même réseau Wi-Fi ou sur le point d'accès mobile (hotspot) d'un téléphone. Internet n'est pas nécessaire. Un téléphone héberge la partie et les autres la découvrent sur le réseau local.
+3. **Multijoueur Internet** : jouer avec des amis et des joueurs d'autres pays via des serveurs en ligne.
 
-**Important : le jeu en ligne public n'est pas encore opérationnel.** Il faut encore déployer un serveur dédié accessible sur Internet (UDP 7777), y brancher la simulation autoritaire, puis ajouter les salons privés, le matchmaking, la région/ping et le remplissage des places par des bots. Un serveur dédié est indispensable pour que deux joueurs éloignés se retrouvent facilement sans devoir ouvrir leurs ports domestiques.
+Le mode local utilise ENet pour la partie (UDP 7777) et une découverte LAN par diffusion UDP (port 7778). Les appareils doivent être sur le même réseau local : par exemple, un téléphone active son point d'accès et les autres s'y connectent. La découverte automatique dépend du routeur/du hotspot et devra être testée sur plusieurs modèles Android. Si la diffusion est bloquée, une saisie d'adresse IP locale sera proposée comme solution de secours.
+
+## État réel du prototype
+
+- Déplacement, saut et jetpack sont présents.
+- Un bot d'entraînement existe dans le prototype.
+- Le script réseau comprend maintenant des fonctions de création de partie LAN, de recherche de parties à proximité et de connexion à une partie découverte.
+- **La découverte LAN vient d'être ajoutée au code, mais elle n'a pas encore été validée sur deux téléphones Android.** Elle ne doit pas être annoncée comme testée.
+- Le menu et les écrans qui permettront de choisir les trois modes restent à intégrer.
+- Le multijoueur Internet public n'est pas encore opérationnel : serveurs dédiés publics, matchmaking, invitations, choix de région et tests de charge sont encore nécessaires.
+
+## Limite de joueurs
+
+La cible est **20 joueurs au total par partie**, hôte compris. La capacité doit être vérifiée par des tests progressifs sur de vrais appareils et serveurs.
 
 ## Compilation Android
-Le workflow GitHub Actions télécharge Godot et les outils Android, puis génère un APK debug dans l'artefact `MINI-EMPEREUR-Android-APK`.
+
+Le workflow GitHub Actions télécharge Godot et les outils Android, puis tente de produire un APK debug dans l'artefact `MINI-EMPEREUR-Android-APK`. Un APK n'est disponible qu'après une exécution réussie du workflow.
