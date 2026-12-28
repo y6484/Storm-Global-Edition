@@ -38,6 +38,7 @@ var lan_ip_input: LineEdit
 var remote_player_states: Dictionary = {}
 var remote_player_inputs: Dictionary = {}
 var remote_player_velocities: Dictionary = {}
+var remote_jump_states: Dictionary = {}
 var network_send_timer := 0.0
 var network_broadcast_timer := 0.0
 
@@ -99,8 +100,11 @@ func _update_local_network(delta: float, direction: float) -> void:
 			var velocity: Vector2 = remote_player_velocities.get(peer_id, Vector2.ZERO)
 			var move_dir := float(input_data.get("move", 0.0))
 			velocity.x = move_dir * MOVE_SPEED
-			if bool(input_data.get("jump", false)) and pos.y >= REMOTE_GROUND_Y - 1.0:
+			var jump_pressed := bool(input_data.get("jump", false))
+			var jump_was_pressed := bool(remote_jump_states.get(peer_id, false))
+			if jump_pressed and not jump_was_pressed and pos.y >= REMOTE_GROUND_Y - 1.0:
 				velocity.y = JUMP_SPEED
+			remote_jump_states[peer_id] = jump_pressed
 			if pos.y < REMOTE_GROUND_Y:
 				velocity.y += GRAVITY * delta
 			else:
@@ -152,6 +156,7 @@ func _on_remote_peer_disconnected(peer_id: int) -> void:
 	remote_player_inputs.erase(peer_id)
 	remote_player_states.erase(peer_id)
 	remote_player_velocities.erase(peer_id)
+	remote_jump_states.erase(peer_id)
 
 func _process(delta: float) -> void:
 	shot_cooldown = maxf(0.0, shot_cooldown - delta)
