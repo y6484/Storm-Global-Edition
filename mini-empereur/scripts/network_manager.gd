@@ -20,6 +20,7 @@ var is_discovering_lan := false
 var advertise_timer := 0.0
 var discovery_timer := 0.0
 var local_room_name := "Partie locale"
+var lan_port := DEFAULT_PORT
 
 func _process(delta: float) -> void:
 	if discovery_socket == null:
@@ -45,6 +46,7 @@ func host_lan_game(room_name: String = "Partie locale", port: int = DEFAULT_PORT
 	var result := _create_server(port, max_players)
 	if result != OK:
 		return result
+	lan_port = port
 	local_room_name = room_name
 	discovery_socket = PacketPeerUDP.new()
 	var bind_result := discovery_socket.bind(DISCOVERY_PORT, "*")
@@ -61,7 +63,7 @@ func host_lan_game(room_name: String = "Partie locale", port: int = DEFAULT_PORT
 
 func _create_server(port: int, max_players: int) -> Error:
 	peer = ENetMultiplayerPeer.new()
-	var result := peer.create_server(port, max_players)
+	var result := peer.create_server(port, maxi(1, max_players - 1))
 	if result != OK:
 		connection_status.emit("Impossible d'ouvrir le serveur : %s" % error_string(result))
 		peer = null
@@ -144,7 +146,7 @@ func _advertise_lan_game() -> void:
 		"magic": LAN_MAGIC,
 		"kind": "host",
 		"name": local_room_name,
-		"port": DEFAULT_PORT,
+		"port": lan_port,
 		"players": multiplayer.get_peers().size() + 1,
 		"max_players": MAX_PLAYERS
 	}
