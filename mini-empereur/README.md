@@ -13,6 +13,7 @@ Le mode local utilise ENet pour la partie (UDP 7777) et une découverte LAN par 
 ## État réel du prototype
 
 - Déplacement, saut, jetpack et capacités de mobilité/défense sont présents dans le prototype.
+- La progression solo (score, orbes restantes, carburant et personnage choisi) est sauvegardée dans `user://mini_empereur_save.cfg`, avec version de schéma et copie de secours. La sauvegarde est restaurée au lancement et au retour au mode solo. La conservation après mise à jour dépend aussi de la signature Android et du même identifiant d’application.
 - Le mode solo hors ligne propose maintenant un parcours de collecte de cinq orbes d'énergie, un compagnon visuel qui suit le joueur et un bouton pour recommencer le parcours. Ce n'est pas encore une IA de bots adverses.
 - Le script réseau comprend maintenant des fonctions de création de partie LAN, de recherche de parties à proximité et de connexion à une partie découverte.
 - **La découverte LAN vient d'être ajoutée au code, mais elle n'a pas encore été validée sur deux téléphones Android.** Elle ne doit pas être annoncée comme testée.
@@ -36,4 +37,4 @@ La cible est **20 joueurs au total par partie**, hôte compris. La capacité doi
 
 ## Compilation Android
 
-Le workflow GitHub Actions télécharge Godot et les outils Android, puis tente de produire un APK debug dans l'artefact `MINI-EMPEREUR-Android-APK`. Un APK n'est disponible qu'après une exécution réussie du workflow.
+Le workflow GitHub Actions télécharge Godot et les outils Android, puis tente de produire un APK debug dans l'artefact `MINI-EMPEREUR-Android-APK`. Un APK n'est disponible qu'après une exécution réussie du workflow. **Attention :** le workflow actuel génère encore une clé debug temporaire à chaque compilation. Les APK obtenus ne garantissent donc pas une mise à jour par-dessus une installation précédente. Avant toute distribution, il faut configurer une clé de signature permanente dans les secrets GitHub et la sauvegarder en lieu sûr. Le package Android reste `com.min_empereur.game` ; le `versionCode` devra augmenter à chaque publication.
