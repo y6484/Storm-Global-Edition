@@ -15,6 +15,7 @@ var enemy_move_timer := 0.0
 var move_left := false
 var move_right := false
 var jump_held := false
+var jump_was_held := false
 var jet_held := false
 var shoot_held := false
 var facing := 1.0
@@ -58,6 +59,8 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if player == null: return
 	var direction := float(move_right) - float(move_left)
+	var jump_pressed := jump_held and not jump_was_held
+	jump_was_held = jump_held
 	if direction != 0.0: facing = sign(direction)
 	var speed_multiplier := 1.0
 	if selected_character == "Hero" and ability_duration > 0.0:
@@ -66,7 +69,7 @@ func _physics_process(delta: float) -> void:
 	var gravity_multiplier := 0.55 if selected_character == "Spatial" and ability_duration > 0.0 else 1.0
 	if not player.is_on_floor():
 		player.velocity.y += GRAVITY * gravity_multiplier * delta
-	elif jump_held:
+	elif jump_pressed:
 		player.velocity.y = JUMP_SPEED
 	if jet_held and fuel > 0.0:
 		player.velocity.y = maxf(player.velocity.y + JETPACK_FORCE * delta, -540.0)
