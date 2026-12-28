@@ -38,3 +38,24 @@ La cible est **20 joueurs au total par partie**, hôte compris. La capacité doi
 ## Compilation Android
 
 Le workflow GitHub Actions télécharge Godot et les outils Android, puis tente de produire un APK debug dans l'artefact `MINI-EMPEREUR-Android-APK`. Un APK n'est disponible qu'après une exécution réussie du workflow. **Attention :** le workflow actuel génère encore une clé debug temporaire à chaque compilation. Les APK obtenus ne garantissent donc pas une mise à jour par-dessus une installation précédente. Avant toute distribution, il faut configurer une clé de signature permanente dans les secrets GitHub et la sauvegarder en lieu sûr. Le package Android reste `com.min_empereur.game` ; le `versionCode` devra augmenter à chaque publication.
+
+
+## Signature permanente pour les mises à jour
+
+Le workflow utilise maintenant une clé de publication persistante si les quatre secrets suivants sont configurés dans **Settings → Secrets and variables → Actions** du dépôt GitHub :
+
+- `ANDROID_KEYSTORE_BASE64` : contenu Base64 du fichier keystore.
+- `ANDROID_KEYSTORE_PASSWORD` : mot de passe du keystore.
+- `ANDROID_KEY_ALIAS` : alias de la clé.
+- `ANDROID_KEY_PASSWORD` : mot de passe de la clé.
+
+Sur Android avec Termux et Java installé, une clé peut être créée une seule fois avec :
+
+```sh
+keytool -genkeypair -v -keystore mini-empereur-release.jks -alias miniempereur -keyalg RSA -keysize 2048 -validity 10000
+base64 mini-empereur-release.jks | tr -d '\n'
+```
+
+Copier la sortie Base64 dans le secret `ANDROID_KEYSTORE_BASE64`, puis saisir les trois autres valeurs dans leurs secrets respectifs. Garder une copie chiffrée du fichier `.jks` et ses mots de passe dans un endroit sûr. Ne jamais les publier dans le dépôt, un ticket ou une conversation. Si cette clé est perdue, les futures mises à jour ne pourront plus remplacer l'application signée avec cette clé.
+
+Sans ces quatre secrets, le workflow produit volontairement un APK debug de test : il ne faut pas le considérer comme une mise à jour compatible avec une version release installée. Le workflow augmente automatiquement le `versionCode` à chaque exécution.
