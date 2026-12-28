@@ -12,19 +12,26 @@ Le mode local utilise ENet pour la partie (UDP 7777) et une découverte LAN par 
 
 ## État réel du prototype
 
-- Déplacement, saut et jetpack sont présents.
-- Un bot d'entraînement existe dans le prototype.
+- Déplacement, saut, jetpack et capacités de mobilité/défense sont présents dans le prototype.
+- Le mode solo hors ligne propose maintenant un parcours de collecte de cinq orbes d'énergie, un compagnon visuel qui suit le joueur et un bouton pour recommencer le parcours. Ce n'est pas encore une IA de bots adverses.
 - Le script réseau comprend maintenant des fonctions de création de partie LAN, de recherche de parties à proximité et de connexion à une partie découverte.
 - **La découverte LAN vient d'être ajoutée au code, mais elle n'a pas encore été validée sur deux téléphones Android.** Elle ne doit pas être annoncée comme testée.
 - Un menu de modes est maintenant intégré : solo hors ligne, création LAN, recherche LAN et connexion par IP locale.
 - La recherche LAN affiche les parties découvertes ; la saisie d’IP sert de secours si la diffusion UDP est bloquée.
-- Une première synchronisation LAN des déplacements est maintenant codée : les clients envoient leurs commandes de mouvement, l'hôte calcule les positions distantes et diffuse l'état des personnages. Cette couche doit encore passer la compilation et les essais sur plusieurs téléphones.
+- Une première synchronisation LAN des déplacements est codée : les clients envoient leurs commandes de mouvement, l'hôte calcule les positions distantes et diffuse l'état des personnages. Cette couche doit encore être validée sur plusieurs téléphones.
 - **Limite importante :** les interactions complètes de partie, les collisions réseau avancées, la reconnexion et les tests de stabilité restent à finaliser ; une connexion réussie ne signifie pas encore qu'une partie complète est prête.
 - Le multijoueur Internet public n'est pas encore opérationnel : serveurs dédiés publics, matchmaking, invitations, choix de région et tests de charge sont encore nécessaires.
 
 ## Limite de joueurs
 
 La cible est **20 joueurs au total par partie**, hôte compris. La capacité doit être vérifiée par des tests progressifs sur de vrais appareils et serveurs.
+
+## Prochaines étapes techniques
+
+- Ajouter des bots compagnons/obstacles non agressifs et plusieurs parcours hors ligne.
+- Tester le mode hotspot/LAN sur deux à vingt appareils, puis corriger découverte, collisions, interpolation et reconnexion.
+- Construire le backend Internet mondial : serveurs dédiés régionaux, matchmaking, invitations privées et mesure de latence. Aucun serveur public n'est encore déployé.
+- Ajouter des réglages de confidentialité, blocage/signalement et salons privés par défaut avant toute ouverture sociale.
 
 ## Compilation Android
 
