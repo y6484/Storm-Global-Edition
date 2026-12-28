@@ -25,6 +25,11 @@ var fuel_bar: ProgressBar
 var hp_bar: ProgressBar
 var shot_cooldown := 0.0
 var bot_bullet_scene: Script
+var selected_character := "Ninja"
+var ability_cooldown := 0.0
+var ability_duration := 0.0
+var shield_duration := 0.0
+var ability_label: Label
 
 func _ready() -> void:
 	_build_world()
@@ -37,9 +42,13 @@ func _physics_process(delta: float) -> void:
 	if player == null: return
 	var direction := float(move_right) - float(move_left)
 	if direction != 0.0: facing = sign(direction)
-	player.velocity.x = direction * MOVE_SPEED
+	var speed_multiplier := 1.0
+	if selected_character == "Hero" and ability_duration > 0.0:
+		speed_multiplier = 1.55
+	player.velocity.x = direction * MOVE_SPEED * speed_multiplier
+	var gravity_multiplier := 0.55 if selected_character == "Spatial" and ability_duration > 0.0 else 1.0
 	if not player.is_on_floor():
-		player.velocity.y += GRAVITY * delta
+		player.velocity.y += GRAVITY * gravity_multiplier * delta
 	elif jump_held:
 		player.velocity.y = JUMP_SPEED
 	if jet_held and fuel > 0.0:
@@ -53,6 +62,11 @@ func _physics_process(delta: float) -> void:
 	_update_bot(delta)
 	if fuel_bar: fuel_bar.value = fuel
 	if hp_bar: hp_bar.value = player_hp
+	ability_cooldown = maxf(0.0, ability_cooldown - delta)
+	ability_duration = maxf(0.0, ability_duration - delta)
+	shield_duration = maxf(0.0, shield_duration - delta)
+	if ability_label:
+		ability_label.text = "CAPACITÉ : PRÊTE" if ability_cooldown <= 0.0 else "RECHARGE : %.1fs" % ability_cooldown
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -88,7 +102,7 @@ func _on_player_bullet_hit(area: Area2D, bullet: Area2D) -> void:
 
 func _on_bot_bullet_hit(body: Node2D) -> void:
 	if body == player:
-		player_hp = maxi(0, player_hp - 8)
+		player_hp = maxi(0, player_hp - (2 if shield_duration > 0.0 else 8))
 		if player_hp == 0:
 			player_hp = 100
 			player.position = Vector2(170, 520)
@@ -165,6 +179,19 @@ func _build_ui() -> void:
 	_add_button(ui, "SAUT", Vector2(-292, -112), Vector2(82, 82), "jump", true)
 	_add_button(ui, "JET", Vector2(-200, -112), Vector2(82, 82), "jet", true)
 	_add_button(ui, "TIR", Vector2(-108, -112), Vector2(82, 82), "shoot", true)
+	_add_button(ui, "POUVOIR", Vector2(-384, -112), Vector2(82, 82), "ability", true)
+	var character_picker := OptionButton.new()
+	character_picker.position = Vector2(250, 18)
+	character_picker.add_item("Ninja")
+	character_picker.add_item("Hero")
+	character_picker.add_item("Soldier")
+	character_picker.add_item("Spatial")
+	character_picker.item_selected.connect(_on_character_selected)
+	ui.add_child(character_picker)
+	ability_label = Label.new()
+	ability_label.position = Vector2(250, 90)
+	ability_label.add_theme_font_size_override("font_size", 16)
+	ui.add_child(ability_label)
 	var title := Label.new()
 	title.text = "MINI EMPEREUR  •  ENTRAÎNEMENT IA"
 	title.position = Vector2(28, 18)
@@ -187,6 +214,33 @@ func _build_ui() -> void:
 	hp_bar.max_value = 100
 	hp_bar.value = player_hp
 	ui.add_child(hp_bar)
+
+func _on_character_selected(index: int) -> void:
+	var characters := ["Ninja", "Hero", "Soldier", "Spatial"]
+	selected_character = characters[index]
+	ability_cooldown = 0.0
+	ability_duration = 0.0
+	shield_duration = 0.0
+	if status_label:
+		status_label.text = "PERSONNAGE : %s" % selected_character
+
+func _activate_ability() -> void:
+	if ability_cooldown > 0.0 or player == null:
+		return
+	ability_cooldown = 7.0
+	match selected_character:
+		"Ninja":
+			player.velocity.x = facing * 950.0
+			player.velocity.y = -90.0
+			ability_duration = 0.35
+		"Hero":
+			ability_duration = 3.0
+		"Soldier":
+			shield_duration = 3.0
+		"Spatial":
+			ability_duration = 3.0
+	if status_label:
+		status_label.text = "CAPACITÉ ACTIVÉE : %s" % selected_character
 
 func _add_button(parent: Control, caption: String, offset: Vector2, size: Vector2, action: String, right_side := false) -> void:
 	var button := Button.new()
@@ -219,6 +273,8 @@ func _add_button(parent: Control, caption: String, offset: Vector2, size: Vector
 		"shoot":
 			button.button_down.connect(func(): shoot_held = true)
 			button.button_up.connect(func(): shoot_held = false)
+		"ability":
+			button.pressed.connect(_activate_ability)
 
 func _draw() -> void:
 	draw_rect(Rect2(0, 0, 1280, 720), Color("#101b35"))
