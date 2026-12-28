@@ -148,6 +148,9 @@ func _on_world_state_received(state: Dictionary) -> void:
 	var received: Dictionary = state.get("players", {})
 	for peer_key in received.keys():
 		updated[int(peer_key)] = received[peer_key]
+	# Le serveur diffuse aussi notre position : ne pas dessiner un doublon local.
+	var local_peer_id := multiplayer.get_unique_id()
+	updated.erase(local_peer_id)
 	remote_player_targets = updated
 	# Initialisation immédiate pour afficher les joueurs dès le premier paquet.
 	for peer_id in updated.keys():
