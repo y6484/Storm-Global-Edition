@@ -30,7 +30,7 @@ jobs:
           mv /tmp/android-tools/cmdline-tools/* "$ANDROID_HOME/cmdline-tools/latest/"
           echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" --licenses >/dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "cmdline-tools;latest" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
       - name: Download Godot and export templates
         run: |
           GODOT_VERSION=4.4.1
@@ -56,7 +56,7 @@ jobs:
       - name: Export Android APK
         run: |
           mkdir -p dist
-          "$HOME/godot/Godot_v4.4.1-stable_linux.x86_64" --headless --path mini-empereur --export-debug "Android" dist/Mini-Empereur-debug.apk
+          "$HOME/godot/Godot_v4.4.1-stable_linux.x86_64" --headless --verbose --path mini-empereur --export-debug "Android" dist/Mini-Empereur-debug.apk
           test -s dist/Mini-Empereur-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
