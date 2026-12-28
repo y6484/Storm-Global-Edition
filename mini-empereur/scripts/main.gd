@@ -29,6 +29,7 @@ var mode_status: Label
 var lan_games_box: VBoxContainer
 var lan_ip_input: LineEdit
 var remote_player_states: Dictionary = {}
+var remote_player_targets: Dictionary = {}
 var remote_player_inputs: Dictionary = {}
 var remote_player_velocities: Dictionary = {}
 var remote_jump_states: Dictionary = {}
@@ -141,24 +142,42 @@ func _on_remote_input_received(peer_id: int, input_data: Dictionary) -> void:
 		remote_player_velocities[peer_id] = Vector2.ZERO
 
 func _on_world_state_received(state: Dictionary) -> void:
-	if state.has("host"):
-		remote_player_states[1] = state["host"]
-	var received: Dictionary = state.get("players", {})
 	var updated: Dictionary = {}
+	if state.has("host"):
+		updated[1] = state["host"]
+	var received: Dictionary = state.get("players", {})
 	for peer_key in received.keys():
 		updated[int(peer_key)] = received[peer_key]
-	remote_player_states = updated
-	if state.has("host"):
-		remote_player_states[1] = state["host"]
+	remote_player_targets = updated
+	# Initialisation immédiate pour afficher les joueurs dès le premier paquet.
+	for peer_id in updated.keys():
+		if not remote_player_states.has(peer_id):
+			remote_player_states[peer_id] = updated[peer_id]
+	# Retire les joueurs qui ne sont plus annoncés par l'hôte.
+	for peer_id in remote_player_states.keys():
+		if not updated.has(peer_id):
+			remote_player_states.erase(peer_id)
 
 func _on_remote_peer_disconnected(peer_id: int) -> void:
 	remote_player_inputs.erase(peer_id)
 	remote_player_states.erase(peer_id)
+	remote_player_targets.erase(peer_id)
 	remote_player_velocities.erase(peer_id)
 	remote_jump_states.erase(peer_id)
 
-func _process(_delta: float) -> void:
-	pass
+func _process(delta: float) -> void:
+	# Lissage visuel des personnages distants sur les connexions irrégulières.
+	if multiplayer.multiplayer_peer == null or multiplayer.is_server():
+		return
+	var blend := clampf(delta * 14.0, 0.0, 1.0)
+	for peer_id in remote_player_targets.keys():
+		var target: Vector2 = remote_player_targets[peer_id]
+		if not remote_player_states.has(peer_id):
+			remote_player_states[peer_id] = target
+		else:
+			var current: Vector2 = remote_player_states[peer_id]
+			remote_player_states[peer_id] = current.lerp(target, blend)
+	queue_redraw()
 
 func _build_collectibles() -> void:
 	energy_orbs = [Vector2(350, 425), Vector2(790, 340), Vector2(1080, 450), Vector2(570, 550), Vector2(940, 550)]
