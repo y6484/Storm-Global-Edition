@@ -6,18 +6,13 @@ const JETPACK_FORCE := -1050.0
 const WORLD_FLOOR := 625.0
 const REMOTE_GROUND_Y := 591.0
 var player: CharacterBody2D
-var enemy_area: Area2D
-var enemy_position := Vector2(1030, 535)
-var enemy_hp := 8
-var enemy_max_hp := 8
-var enemy_fire_timer := 1.0
-var enemy_move_timer := 0.0
+var energy_orbs: Array[Vector2] = []
+var companion_position := Vector2(260, 520)
 var move_left := false
 var move_right := false
 var jump_held := false
 var jump_was_held := false
 var jet_held := false
-var shoot_held := false
 var facing := 1.0
 var fuel := 100.0
 var score := 0
@@ -25,8 +20,6 @@ var player_hp := 100
 var status_label: Label
 var fuel_bar: ProgressBar
 var hp_bar: ProgressBar
-var shot_cooldown := 0.0
-var bot_bullet_scene: Script
 var selected_character := "Ninja"
 var ability_cooldown := 0.0
 var ability_duration := 0.0
@@ -46,7 +39,7 @@ var network_broadcast_timer := 0.0
 func _ready() -> void:
 	_build_world()
 	_build_player()
-	_build_enemy()
+	_build_collectibles()
 	_build_ui()
 	NetworkManager.lan_game_found.connect(_on_lan_game_found)
 	NetworkManager.lan_discovery_finished.connect(_on_lan_discovery_finished)
@@ -79,8 +72,8 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	player.global_position.x = clampf(player.global_position.x, 35.0, 1245.0)
 	_update_local_network(delta, direction)
-	if shoot_held: _try_shoot()
-	_update_bot(delta)
+	_update_training_companion(delta)
+	_collect_energy_orbs()
 	if fuel_bar: fuel_bar.value = fuel
 	if hp_bar: hp_bar.value = player_hp
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
@@ -161,57 +154,30 @@ func _on_remote_peer_disconnected(peer_id: int) -> void:
 	remote_player_velocities.erase(peer_id)
 	remote_jump_states.erase(peer_id)
 
-func _process(delta: float) -> void:
-	shot_cooldown = maxf(0.0, shot_cooldown - delta)
+func _process(_delta: float) -> void:
+	pass
 
-func _try_shoot() -> void:
-	if shot_cooldown > 0.0: return
-	shot_cooldown = 0.22
-	_spawn_projectile(player.global_position + Vector2(32.0 * facing, -18.0), facing, true)
+func _build_collectibles() -> void:
+	energy_orbs = [Vector2(350, 425), Vector2(790, 340), Vector2(1080, 450), Vector2(570, 550), Vector2(940, 550)]
 
-func _spawn_projectile(pos: Vector2, direction: float, from_player: bool) -> void:
-	var bullet := Area2D.new()
-	bullet.position = pos
-	bullet.set_script(load("res://scripts/projectile.gd"))
-	bullet.set("direction", direction)
-	bullet.set("from_player", from_player)
-	if from_player:
-		bullet.area_entered.connect(_on_player_bullet_hit.bind(bullet))
-	else:
-		bullet.body_entered.connect(_on_bot_bullet_hit)
-	add_child(bullet)
-
-func _on_player_bullet_hit(area: Area2D, bullet: Area2D) -> void:
-	if area == enemy_area:
-		enemy_hp -= 1
-		if enemy_hp <= 0:
+func _collect_energy_orbs() -> void:
+	if player == null:
+		return
+	for i in range(energy_orbs.size() - 1, -1, -1):
+		if player.global_position.distance_to(energy_orbs[i]) < 48.0:
+			energy_orbs.remove_at(i)
 			score += 1
-			enemy_hp = enemy_max_hp
-			enemy_position = Vector2(randf_range(600.0, 1160.0), 535.0)
-			enemy_area.position = enemy_position
-		if status_label: status_label.text = "BOT TOUCHÉ  •  SCORE : %d  •  BOT : %d/%d" % [score, enemy_hp, enemy_max_hp]
-	bullet.queue_free()
+			fuel = minf(100.0, fuel + 20.0)
+			if status_label:
+				status_label.text = "ÉNERGIE COLLECTÉE : %d/5" % score
+			if energy_orbs.is_empty():
+				status_label.text = "PARCOURS TERMINÉ !  •  SCORE : %d" % score
 
-func _on_bot_bullet_hit(body: Node2D) -> void:
-	if body == player:
-		player_hp = maxi(0, player_hp - (2 if shield_duration > 0.0 else 8))
-		if player_hp == 0:
-			player_hp = 100
-			player.position = Vector2(170, 520)
-			if status_label: status_label.text = "RETOUR AU COMBAT  •  SCORE : %d" % score
-
-func _update_bot(delta: float) -> void:
-	if enemy_area == null or player == null: return
-	enemy_move_timer += delta
-	enemy_fire_timer -= delta
-	var dx := player.global_position.x - enemy_position.x
-	if absf(dx) > 110.0:
-		enemy_position.x += signf(dx) * 105.0 * delta
-	enemy_position.x = clampf(enemy_position.x, 540.0, 1210.0)
-	enemy_area.position = enemy_position
-	if enemy_fire_timer <= 0.0:
-		enemy_fire_timer = 1.7
-		_spawn_projectile(enemy_position + Vector2(-30.0 if dx < 0 else 30.0, -16.0), -1.0 if dx < 0 else 1.0, false)
+func _update_training_companion(delta: float) -> void:
+	if player == null:
+		return
+	var target := player.global_position + Vector2(-70.0 * facing, -35.0)
+	companion_position = companion_position.lerp(target, minf(1.0, delta * 2.5))
 
 func _build_world() -> void:
 	var floor_body := StaticBody2D.new()
@@ -248,18 +214,6 @@ func _build_player() -> void:
 	player.add_child(shape)
 	add_child(player)
 
-func _build_enemy() -> void:
-	enemy_area = Area2D.new()
-	enemy_area.position = enemy_position
-	enemy_area.collision_layer = 2
-	enemy_area.collision_mask = 0
-	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = 30
-	shape.shape = circle
-	enemy_area.add_child(shape)
-	add_child(enemy_area)
-
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
@@ -270,7 +224,6 @@ func _build_ui() -> void:
 	_add_button(ui, "▶", Vector2(116, -112), Vector2(82, 82), "right")
 	_add_button(ui, "SAUT", Vector2(-292, -112), Vector2(82, 82), "jump", true)
 	_add_button(ui, "JET", Vector2(-200, -112), Vector2(82, 82), "jet", true)
-	_add_button(ui, "TIR", Vector2(-108, -112), Vector2(82, 82), "shoot", true)
 	_add_button(ui, "POUVOIR", Vector2(-384, -112), Vector2(82, 82), "ability", true)
 	var character_picker := OptionButton.new()
 	character_picker.position = Vector2(250, 18)
@@ -285,12 +238,12 @@ func _build_ui() -> void:
 	ability_label.add_theme_font_size_override("font_size", 16)
 	ui.add_child(ability_label)
 	var title := Label.new()
-	title.text = "MINI EMPEREUR  •  ENTRAÎNEMENT IA"
+	title.text = "MINI EMPEREUR  •  PARCOURS HORS LIGNE"
 	title.position = Vector2(28, 18)
 	title.add_theme_font_size_override("font_size", 25)
 	ui.add_child(title)
 	status_label = Label.new()
-	status_label.text = "BOT : 8/8  •  SCORE : 0"
+	status_label.text = "ÉNERGIE COLLECTÉE : 0/5"
 	status_label.position = Vector2(28, 54)
 	status_label.add_theme_font_size_override("font_size", 18)
 	ui.add_child(status_label)
@@ -491,9 +444,6 @@ func _add_button(parent: Control, caption: String, offset: Vector2, size: Vector
 		"jet":
 			button.button_down.connect(func(): jet_held = true)
 			button.button_up.connect(func(): jet_held = false)
-		"shoot":
-			button.button_down.connect(func(): shoot_held = true)
-			button.button_up.connect(func(): shoot_held = false)
 		"ability":
 			button.pressed.connect(_activate_ability)
 
@@ -508,12 +458,11 @@ func _draw() -> void:
 	_draw_platform(Vector2(350, 475), Vector2(260, 28))
 	_draw_platform(Vector2(790, 390), Vector2(260, 28))
 	_draw_platform(Vector2(1080, 500), Vector2(220, 28))
-	draw_circle(enemy_position + Vector2(0, -18), 25, Color("#ffb347"))
-	draw_rect(Rect2(enemy_position.x - 24, enemy_position.y + 5, 48, 48), Color("#d66b43"))
-	draw_circle(enemy_position + Vector2(-9, -20), 4, Color.WHITE)
-	draw_circle(enemy_position + Vector2(9, -20), 4, Color.WHITE)
-	draw_rect(Rect2(enemy_position.x - 28, enemy_position.y - 54, 56, 6), Color("#563c46"))
-	draw_rect(Rect2(enemy_position.x - 28, enemy_position.y - 54, 56.0 * float(enemy_hp) / float(enemy_max_hp), 6), Color("#ff6961"))
+	for orb in energy_orbs:
+		draw_circle(orb, 13, Color("#65f2c2"))
+		draw_circle(orb, 6, Color("#e8fff8"))
+	draw_circle(companion_position, 13, Color("#ffd166"))
+	draw_circle(companion_position + Vector2(0, -3), 5, Color("#fff4c2"))
 	for peer_id in remote_player_states.keys():
 		var remote_pos: Vector2 = remote_player_states[peer_id]
 		draw_circle(remote_pos + Vector2(0, -22), 20, Color("#ffd166"))
@@ -522,7 +471,6 @@ func _draw() -> void:
 		var p := player.global_position
 		draw_circle(p + Vector2(0, -22), 20, Color("#61d7ff"))
 		draw_rect(Rect2(p.x - 19, p.y - 5, 38, 42), Color("#267cae"))
-		draw_rect(Rect2(p.x + facing * 10, p.y - 2, facing * 29, 9), Color("#d5f7ff"))
 		if jet_held and fuel > 0:
 			draw_colored_polygon(PackedVector2Array([p + Vector2(-10, 28), p + Vector2(0, 58), p + Vector2(10, 28)]), Color("#ff9d42"))
 
