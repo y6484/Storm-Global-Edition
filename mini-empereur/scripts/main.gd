@@ -54,7 +54,7 @@ func _try_shoot() -> void:
 	var bullet = Area2D.new()
 	bullet.position = player.global_position + Vector2(32.0 * facing, -18.0)
 	bullet.set_script(load("res://scripts/projectile.gd"))
-	bullet.direction = facing
+	bullet.set("direction", facing)
 	add_child(bullet)
 
 func _build_world() -> void:
