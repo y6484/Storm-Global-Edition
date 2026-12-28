@@ -65,7 +65,8 @@ func host_lan_game(room_name: String = "Partie locale", port: int = DEFAULT_PORT
 
 func _create_server(port: int, max_players: int) -> Error:
 	peer = ENetMultiplayerPeer.new()
-	var result := peer.create_server(port, maxi(1, max_players - 1))
+	var total_capacity := clampi(max_players, 2, MAX_PLAYERS)
+	var result := peer.create_server(port, total_capacity - 1)
 	if result != OK:
 		connection_status.emit("Impossible d'ouvrir le serveur : %s" % error_string(result))
 		peer = null
