@@ -19,6 +19,7 @@ Le mode local utilise ENet pour la partie (UDP 7777) et une découverte LAN par 
 - Un menu de modes est maintenant intégré : solo hors ligne, création LAN, recherche LAN et connexion par IP locale.
 - La recherche LAN affiche les parties découvertes ; la saisie d’IP sert de secours si la diffusion UDP est bloquée.
 - Une première synchronisation LAN des déplacements est codée : les clients envoient leurs commandes de mouvement, l'hôte calcule les positions distantes et diffuse l'état des personnages. Les positions reçues sont maintenant lissées côté client pour réduire les saccades visuelles. Cette couche doit encore être validée sur plusieurs téléphones.
+- Une course de collecte d'énergie partagée est ajoutée au LAN : l'hôte attribue chaque orbe à un seul joueur et diffuse les orbes restants ainsi que les scores. Le score affiché sur chaque appareil est celui du joueur local. Cette logique doit encore être validée sur deux téléphones.
 - **Limite importante :** les interactions complètes de partie, les collisions réseau avancées, la reconnexion et les tests de stabilité restent à finaliser ; une connexion réussie ne signifie pas encore qu'une partie complète est prête.
 - Le multijoueur Internet public n'est pas encore opérationnel : serveurs dédiés publics, matchmaking, invitations, choix de région et tests de charge sont encore nécessaires.
 
