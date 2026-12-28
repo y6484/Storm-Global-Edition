@@ -4,6 +4,7 @@ const MOVE_SPEED := 390.0
 const JUMP_SPEED := -650.0
 const JETPACK_FORCE := -1050.0
 const WORLD_FLOOR := 625.0
+const REMOTE_GROUND_Y := 591.0
 var player: CharacterBody2D
 var enemy_area: Area2D
 var enemy_position := Vector2(1030, 535)
@@ -98,16 +99,16 @@ func _update_local_network(delta: float, direction: float) -> void:
 			var velocity: Vector2 = remote_player_velocities.get(peer_id, Vector2.ZERO)
 			var move_dir := float(input_data.get("move", 0.0))
 			velocity.x = move_dir * MOVE_SPEED
-			if bool(input_data.get("jump", false)) and pos.y >= WORLD_FLOOR - 1.0:
+			if bool(input_data.get("jump", false)) and pos.y >= REMOTE_GROUND_Y - 1.0:
 				velocity.y = JUMP_SPEED
-			if pos.y < WORLD_FLOOR:
+			if pos.y < REMOTE_GROUND_Y:
 				velocity.y += GRAVITY * delta
 		else:
 				velocity.y = 0.0
 			pos += velocity * delta
 			pos.x = clampf(pos.x, 35.0, 1245.0)
-			if pos.y > WORLD_FLOOR:
-				pos.y = WORLD_FLOOR
+			if pos.y > REMOTE_GROUND_Y:
+				pos.y = REMOTE_GROUND_Y
 				velocity.y = 0.0
 			remote_player_states[peer_id] = pos
 			remote_player_velocities[peer_id] = velocity
