@@ -75,7 +75,7 @@ func _spawn_projectile(pos: Vector2, direction: float, from_player: bool) -> voi
 		bullet.body_entered.connect(_on_bot_bullet_hit)
 	add_child(bullet)
 
-func _on_player_bullet_hit(area: Area2D) -> void:
+func _on_player_bullet_hit(area: Area2D, bullet: Area2D) -> void:
 	if area == enemy_area:
 		enemy_hp -= 1
 		if enemy_hp <= 0:
@@ -84,6 +84,7 @@ func _on_player_bullet_hit(area: Area2D) -> void:
 			enemy_position = Vector2(randf_range(600.0, 1160.0), 535.0)
 			enemy_area.position = enemy_position
 		if status_label: status_label.text = "BOT TOUCHÉ  •  SCORE : %d  •  BOT : %d/%d" % [score, enemy_hp, enemy_max_hp]
+	bullet.queue_free()
 
 func _on_bot_bullet_hit(body: Node2D) -> void:
 	if body == player:
