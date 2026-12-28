@@ -103,7 +103,7 @@ func _update_local_network(delta: float, direction: float) -> void:
 				velocity.y = JUMP_SPEED
 			if pos.y < REMOTE_GROUND_Y:
 				velocity.y += GRAVITY * delta
-		else:
+			else:
 				velocity.y = 0.0
 			pos += velocity * delta
 			pos.x = clampf(pos.x, 35.0, 1245.0)
