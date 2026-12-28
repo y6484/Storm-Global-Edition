@@ -37,7 +37,7 @@ La cible est **20 joueurs au total par partie**, hôte compris. La capacité doi
 
 ## Compilation Android
 
-Le workflow GitHub Actions télécharge Godot et les outils Android, puis tente de produire un APK debug dans l'artefact `MINI-EMPEREUR-Android-APK`. Un APK n'est disponible qu'après une exécution réussie du workflow. **Attention :** le workflow actuel génère encore une clé debug temporaire à chaque compilation. Les APK obtenus ne garantissent donc pas une mise à jour par-dessus une installation précédente. Avant toute distribution, il faut configurer une clé de signature permanente dans les secrets GitHub et la sauvegarder en lieu sûr. Le package Android reste `com.min_empereur.game` ; le `versionCode` devra augmenter à chaque publication.
+Le workflow GitHub Actions télécharge Godot et les outils Android, vérifie l'import et lance un test de démarrage de scène, puis exporte un APK dans l'artefact `MINI-EMPEREUR-Android-APK`. Si les quatre secrets de signature ne sont pas configurés, il produit un APK **debug de test** signé avec une clé temporaire : il ne doit pas servir de base à une installation qui devra recevoir des mises à jour. Pour des mises à jour installées par-dessus l'application, configure d'abord une clé de publication permanente dans les secrets GitHub et conserve une sauvegarde privée de cette clé. Le package Android reste `com.min_empereur.game` et le `versionCode` augmente automatiquement à chaque exécution. Le succès de la compilation ne prouve pas encore le fonctionnement sur de vrais téléphones.
 
 
 ## Signature permanente pour les mises à jour
