@@ -58,12 +58,12 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$HOME/.android/mini-empereur-release.keystore"
             test -s "$HOME/.android/mini-empereur-release.keystore"
-            cat >> "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
-          export/android/keystore/release = "$HOME/.android/mini-empereur-release.keystore"
-          export/android/keystore/release_user = "$ANDROID_KEY_ALIAS"
-          export/android/keystore/release_password = "$ANDROID_KEY_PASSWORD"
-          EOF
-            echo "SIGNING_MODE=release" >> "$GITHUB_ENV"
+            {
+              echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$HOME/.android/mini-empereur-release.keystore"
+              echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$ANDROID_KEY_ALIAS"
+              echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$ANDROID_KEY_PASSWORD"
+              echo "SIGNING_MODE=release"
+            } >> "$GITHUB_ENV"
           else
             keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
             cat >> "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
