@@ -50,6 +50,10 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if player == null: return
+	# Le menu des modes doit réellement mettre le parcours en pause.
+	if mode_menu != null and mode_menu.visible:
+		player.velocity = Vector2.ZERO
+		return
 	var direction := float(move_right) - float(move_left)
 	var jump_pressed := jump_held and not jump_was_held
 	jump_was_held = jump_held
@@ -162,6 +166,10 @@ func _build_collectibles() -> void:
 func _restart_training() -> void:
 	score = 0
 	fuel = 100.0
+	ability_cooldown = 0.0
+	ability_duration = 0.0
+	shield_duration = 0.0
+	companion_position = Vector2(260, 520)
 	player.global_position = Vector2(170, 520)
 	player.velocity = Vector2.ZERO
 	_build_collectibles()
@@ -485,6 +493,9 @@ func _draw() -> void:
 		draw_rect(Rect2(remote_pos.x - 19, remote_pos.y - 5, 38, 42), Color("#a878d6"))
 	if player:
 		var p := player.global_position
+		if shield_duration > 0.0:
+			draw_arc(p + Vector2(0, -8), 49.0, 0.0, TAU, 48, Color("#83f0ff"), 5.0, true)
+			draw_circle(p + Vector2(0, -8), 43.0, Color(0.25, 0.82, 1.0, 0.10))
 		draw_circle(p + Vector2(0, -22), 20, Color("#61d7ff"))
 		draw_rect(Rect2(p.x - 19, p.y - 5, 38, 42), Color("#267cae"))
 		if jet_held and fuel > 0:
