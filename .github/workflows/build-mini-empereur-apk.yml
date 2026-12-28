@@ -57,6 +57,9 @@ jobs:
       - name: Import project
         run: |
           "$HOME/godot/Godot_v4.4.1-stable_linux.x86_64" --headless --editor --path mini-empereur --quit
+      - name: Smoke-test the game scene
+        run: |
+          "$HOME/godot/Godot_v4.4.1-stable_linux.x86_64" --headless --path mini-empereur --quit-after 3
       - name: Export Android APK
         run: |
           mkdir -p dist
