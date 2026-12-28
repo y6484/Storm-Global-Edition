@@ -47,6 +47,7 @@ func _ready() -> void:
 	_build_collectibles()
 	_load_progress()
 	_build_ui()
+	_refresh_score_label()
 	NetworkManager.lan_game_found.connect(_on_lan_game_found)
 	NetworkManager.lan_discovery_finished.connect(_on_lan_discovery_finished)
 	NetworkManager.connection_status.connect(_on_network_status)
