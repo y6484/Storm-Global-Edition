@@ -5,8 +5,12 @@ const JUMP_SPEED := -650.0
 const JETPACK_FORCE := -1050.0
 const WORLD_FLOOR := 625.0
 var player: CharacterBody2D
+var enemy_area: Area2D
 var enemy_position := Vector2(1030, 535)
-var enemy_hp := 5
+var enemy_hp := 8
+var enemy_max_hp := 8
+var enemy_fire_timer := 1.0
+var enemy_move_timer := 0.0
 var move_left := false
 var move_right := false
 var jump_held := false
@@ -15,20 +19,24 @@ var shoot_held := false
 var facing := 1.0
 var fuel := 100.0
 var score := 0
+var player_hp := 100
 var status_label: Label
 var fuel_bar: ProgressBar
+var hp_bar: ProgressBar
 var shot_cooldown := 0.0
+var bot_bullet_scene: Script
 
 func _ready() -> void:
 	_build_world()
 	_build_player()
+	_build_enemy()
 	_build_ui()
 	queue_redraw()
 
 func _physics_process(delta: float) -> void:
 	if player == null: return
 	var direction := float(move_right) - float(move_left)
-	if direction != 0: facing = sign(direction)
+	if direction != 0.0: facing = sign(direction)
 	player.velocity.x = direction * MOVE_SPEED
 	if not player.is_on_floor():
 		player.velocity.y += GRAVITY * delta
@@ -42,7 +50,9 @@ func _physics_process(delta: float) -> void:
 	player.move_and_slide()
 	player.global_position.x = clampf(player.global_position.x, 35.0, 1245.0)
 	if shoot_held: _try_shoot()
+	_update_bot(delta)
 	if fuel_bar: fuel_bar.value = fuel
+	if hp_bar: hp_bar.value = player_hp
 	queue_redraw()
 
 func _process(delta: float) -> void:
@@ -51,11 +61,50 @@ func _process(delta: float) -> void:
 func _try_shoot() -> void:
 	if shot_cooldown > 0.0: return
 	shot_cooldown = 0.22
-	var bullet = Area2D.new()
-	bullet.position = player.global_position + Vector2(32.0 * facing, -18.0)
+	_spawn_projectile(player.global_position + Vector2(32.0 * facing, -18.0), facing, true)
+
+func _spawn_projectile(pos: Vector2, direction: float, from_player: bool) -> void:
+	var bullet := Area2D.new()
+	bullet.position = pos
 	bullet.set_script(load("res://scripts/projectile.gd"))
-	bullet.set("direction", facing)
+	bullet.set("direction", direction)
+	bullet.set("from_player", from_player)
+	if from_player:
+		bullet.area_entered.connect(_on_player_bullet_hit)
+	else:
+		bullet.area_entered.connect(_on_bot_bullet_hit)
 	add_child(bullet)
+
+func _on_player_bullet_hit(area: Area2D) -> void:
+	if area == enemy_area:
+		enemy_hp -= 1
+		if enemy_hp <= 0:
+			score += 1
+			enemy_hp = enemy_max_hp
+			enemy_position = Vector2(randf_range(600.0, 1160.0), 535.0)
+			enemy_area.position = enemy_position
+		if status_label: status_label.text = "BOT TOUCHÉ  •  SCORE : %d  •  BOT : %d/%d" % [score, enemy_hp, enemy_max_hp]
+
+func _on_bot_bullet_hit(area: Area2D) -> void:
+	if area == player:
+		player_hp = maxi(0, player_hp - 8)
+		if player_hp == 0:
+			player_hp = 100
+			player.position = Vector2(170, 520)
+			if status_label: status_label.text = "RETOUR AU COMBAT  •  SCORE : %d" % score
+
+func _update_bot(delta: float) -> void:
+	if enemy_area == null or player == null: return
+	enemy_move_timer += delta
+	enemy_fire_timer -= delta
+	var dx := player.global_position.x - enemy_position.x
+	if absf(dx) > 110.0:
+		enemy_position.x += signf(dx) * 105.0 * delta
+	enemy_position.x = clampf(enemy_position.x, 540.0, 1210.0)
+	enemy_area.position = enemy_position
+	if enemy_fire_timer <= 0.0:
+		enemy_fire_timer = 1.7
+		_spawn_projectile(enemy_position + Vector2(-30.0 if dx < 0 else 30.0, -16.0), -1.0 if dx < 0 else 1.0, false)
 
 func _build_world() -> void:
 	var floor_body := StaticBody2D.new()
@@ -83,6 +132,7 @@ func _add_platform(pos: Vector2, size: Vector2) -> void:
 func _build_player() -> void:
 	player = CharacterBody2D.new()
 	player.position = Vector2(170, 520)
+	player.add_to_group("player")
 	var shape := CollisionShape2D.new()
 	var capsule := CapsuleShape2D.new()
 	capsule.radius = 22
@@ -90,6 +140,18 @@ func _build_player() -> void:
 	shape.shape = capsule
 	player.add_child(shape)
 	add_child(player)
+
+func _build_enemy() -> void:
+	enemy_area = Area2D.new()
+	enemy_area.position = enemy_position
+	enemy_area.collision_layer = 2
+	enemy_area.collision_mask = 0
+	var shape := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 30
+	shape.shape = circle
+	enemy_area.add_child(shape)
+	add_child(enemy_area)
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -103,21 +165,27 @@ func _build_ui() -> void:
 	_add_button(ui, "JET", Vector2(-200, -112), Vector2(82, 82), "jet", true)
 	_add_button(ui, "TIR", Vector2(-108, -112), Vector2(82, 82), "shoot", true)
 	var title := Label.new()
-	title.text = "MINI EMPEREUR  •  ENTRAÎNEMENT"
+	title.text = "MINI EMPEREUR  •  ENTRAÎNEMENT IA"
 	title.position = Vector2(28, 18)
 	title.add_theme_font_size_override("font_size", 25)
 	ui.add_child(title)
 	status_label = Label.new()
-	status_label.text = "ÉLIMINE LE ROBOT  •  SCORE : 0"
+	status_label.text = "BOT : 8/8  •  SCORE : 0"
 	status_label.position = Vector2(28, 54)
 	status_label.add_theme_font_size_override("font_size", 18)
 	ui.add_child(status_label)
 	fuel_bar = ProgressBar.new()
 	fuel_bar.position = Vector2(28, 90)
-	fuel_bar.size = Vector2(210, 18)
+	fuel_bar.size = Vector2(190, 16)
 	fuel_bar.max_value = 100
 	fuel_bar.value = fuel
 	ui.add_child(fuel_bar)
+	hp_bar = ProgressBar.new()
+	hp_bar.position = Vector2(28, 112)
+	hp_bar.size = Vector2(190, 16)
+	hp_bar.max_value = 100
+	hp_bar.value = player_hp
+	ui.add_child(hp_bar)
 
 func _add_button(parent: Control, caption: String, offset: Vector2, size: Vector2, action: String, right_side := false) -> void:
 	var button := Button.new()
@@ -166,6 +234,8 @@ func _draw() -> void:
 	draw_rect(Rect2(enemy_position.x - 24, enemy_position.y + 5, 48, 48), Color("#d66b43"))
 	draw_circle(enemy_position + Vector2(-9, -20), 4, Color.WHITE)
 	draw_circle(enemy_position + Vector2(9, -20), 4, Color.WHITE)
+	draw_rect(Rect2(enemy_position.x - 28, enemy_position.y - 54, 56, 6), Color("#563c46"))
+	draw_rect(Rect2(enemy_position.x - 28, enemy_position.y - 54, 56.0 * float(enemy_hp) / float(enemy_max_hp), 6), Color("#ff6961"))
 	if player:
 		var p := player.global_position
 		draw_circle(p + Vector2(0, -22), 20, Color("#61d7ff"))
