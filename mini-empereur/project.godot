@@ -4,6 +4,9 @@ config_version=5
 config/name="MINI EMPEREUR"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.4", "GL Compatibility")
+[autoload]
+NetworkManager="*res://scripts/network_manager.gd"
+
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720
