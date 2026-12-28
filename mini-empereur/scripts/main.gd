@@ -30,12 +30,19 @@ var ability_cooldown := 0.0
 var ability_duration := 0.0
 var shield_duration := 0.0
 var ability_label: Label
+var mode_menu: Control
+var mode_status: Label
+var lan_games_box: VBoxContainer
+var lan_ip_input: LineEdit
 
 func _ready() -> void:
 	_build_world()
 	_build_player()
 	_build_enemy()
 	_build_ui()
+	NetworkManager.lan_game_found.connect(_on_lan_game_found)
+	NetworkManager.lan_discovery_finished.connect(_on_lan_discovery_finished)
+	NetworkManager.connection_status.connect(_on_network_status)
 	queue_redraw()
 
 func _physics_process(delta: float) -> void:
@@ -214,6 +221,125 @@ func _build_ui() -> void:
 	hp_bar.max_value = 100
 	hp_bar.value = player_hp
 	ui.add_child(hp_bar)
+	_build_mode_menu(ui)
+
+
+func _build_mode_menu(parent: Control) -> void:
+	mode_menu = Control.new()
+	mode_menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	parent.add_child(mode_menu)
+	var shade := ColorRect.new()
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.color = Color(0.025, 0.045, 0.09, 0.96)
+	mode_menu.add_child(shade)
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_top = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_bottom = 0.5
+	panel.offset_left = -270
+	panel.offset_top = -300
+	panel.offset_right = 270
+	panel.offset_bottom = 300
+	mode_menu.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 10)
+	panel.add_child(column)
+	var heading := Label.new()
+	heading.text = "MINI EMPEREUR"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 30)
+	column.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "CHOISIS TON MODE DE JEU"
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(subtitle)
+	_add_mode_button(column, "SOLO HORS LIGNE  •  CONTRE LES BOTS", _start_solo_mode)
+	_add_mode_button(column, "CRÉER UNE PARTIE LOCALE", _host_local_mode)
+	_add_mode_button(column, "RECHERCHER DES JOUEURS À PROXIMITÉ", _search_local_games)
+	var ip_row := HBoxContainer.new()
+	lan_ip_input = LineEdit.new()
+	lan_ip_input.placeholder_text = "Adresse IP locale (ex. 192.168.1.10)"
+	lan_ip_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ip_row.add_child(lan_ip_input)
+	var join_ip_button := Button.new()
+	join_ip_button.text = "REJOINDRE"
+	join_ip_button.pressed.connect(_join_local_ip)
+	ip_row.add_child(join_ip_button)
+	column.add_child(ip_row)
+	var online_button := Button.new()
+	online_button.text = "MULTIJOUEUR MONDIAL"
+	online_button.disabled = true
+	column.add_child(online_button)
+	var online_note := Label.new()
+	online_note.text = "Internet mondial : serveurs publics et matchmaking à connecter."
+	online_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(online_note)
+	mode_status = Label.new()
+	mode_status.text = "LAN hors ligne : même Wi-Fi ou hotspot, sans Internet."
+	mode_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(mode_status)
+	var games_title := Label.new()
+	games_title.text = "PARTIES LOCALES TROUVÉES"
+	column.add_child(games_title)
+	lan_games_box = VBoxContainer.new()
+	column.add_child(lan_games_box)
+	var close_button := Button.new()
+	close_button.text = "RETOUR AU MENU DES MODES"
+	close_button.pressed.connect(func(): mode_menu.visible = true)
+	column.add_child(close_button)
+
+func _add_mode_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 48)
+	button.pressed.connect(callback)
+	parent.add_child(button)
+
+func _start_solo_mode() -> void:
+	NetworkManager.leave_game()
+	mode_menu.visible = false
+	if mode_status:
+		mode_status.text = "Mode solo : tu peux jouer sans connexion Internet."
+
+func _host_local_mode() -> void:
+	var result: Error = NetworkManager.host_lan_game("MINI EMPEREUR - Partie locale")
+	if mode_status:
+		mode_status.text = "Création de la partie locale : %s" % error_string(result) if result != OK else "Partie locale hébergée. Les amis doivent rejoindre le même hotspot/Wi-Fi."
+	if result == OK:
+		mode_menu.visible = false
+
+func _search_local_games() -> void:
+	for child in lan_games_box.get_children():
+		child.queue_free()
+	var result: Error = NetworkManager.discover_lan_games()
+	if mode_status:
+		mode_status.text = "Recherche pendant 6 secondes…" if result == OK else "Recherche impossible : %s" % error_string(result)
+
+func _on_lan_game_found(game: Dictionary) -> void:
+	var button := Button.new()
+	button.text = "%s  (%d/%d) — %s" % [str(game.get("name", "Partie locale")), int(game.get("players", 1)), int(game.get("max_players", 20)), str(game.get("address", ""))]
+	button.pressed.connect(_join_local_game.bind(game))
+	lan_games_box.add_child(button)
+
+func _on_lan_discovery_finished(games: Array) -> void:
+	if mode_status:
+		mode_status.text = "Recherche terminée : %d partie(s) trouvée(s)." % games.size()
+
+func _join_local_game(game: Dictionary) -> void:
+	var result: Error = NetworkManager.join_discovered_game(game)
+	if mode_status:
+		mode_status.text = "Connexion à la partie locale…" if result == OK else "Connexion impossible : %s" % error_string(result)
+
+func _join_local_ip() -> void:
+	var address := lan_ip_input.text.strip_edges()
+	var result: Error = NetworkManager.join_game(address)
+	if mode_status:
+		mode_status.text = "Connexion à %s…" % address if result == OK else "Adresse invalide ou connexion impossible."
+
+func _on_network_status(message: String) -> void:
+	if mode_status:
+		mode_status.text = message
 
 func _on_character_selected(index: int) -> void:
 	var characters := ["Ninja", "Hero", "Soldier", "Spatial"]
