@@ -1,0 +1,50 @@
+name: Build MINI EMPEREUR APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mini-empereur/**"
+      - ".github/workflows/build-mini-empereur-apk.yml"
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - name: Download Godot and export templates
+        run: |
+          GODOT_VERSION=4.4.1
+          mkdir -p "$HOME/godot" "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+          wget -q "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip" -O /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d "$HOME/godot"
+          wget -q "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_export_templates.tpz" -O /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/"
+          chmod +x "$HOME/godot/Godot_v$GODOT_VERSION-stable_linux.x86_64"
+      - name: Import project
+        run: |
+          export ANDROID_HOME="$ANDROID_HOME"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          "$HOME/godot/Godot_v4.4.1-stable_linux.x86_64" --headless --editor --path mini-empereur --quit
+      - name: Export Android APK
+        run: |
+          mkdir -p dist
+          "$HOME/godot/Godot_v4.4.1-stable_linux.x86_64" --headless --path mini-empereur --export-debug "Android" dist/Mini-Empereur-debug.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MINI-EMPEREUR-Android-APK
+          path: dist/Mini-Empereur-debug.apk
+          if-no-files-found: error
+          retention-days: 14
