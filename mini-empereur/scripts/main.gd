@@ -222,6 +222,8 @@ func _process(delta: float) -> void:
 func _load_progress() -> void:
 	var config := ConfigFile.new()
 	var err := config.load(SAVE_PATH)
+	if err != OK and FileAccess.file_exists(SAVE_BACKUP_PATH):
+		err = config.load(SAVE_BACKUP_PATH)
 	if err != OK:
 		return
 	var stored_version := int(config.get_value("meta", "schema_version", 0))
