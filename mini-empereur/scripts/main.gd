@@ -70,9 +70,7 @@ func _spawn_projectile(pos: Vector2, direction: float, from_player: bool) -> voi
 	bullet.set("direction", direction)
 	bullet.set("from_player", from_player)
 	if from_player:
-		bullet.area_entered.connect(func(area):
-		_on_player_bullet_hit(area)
-		bullet.queue_free())
+		bullet.area_entered.connect(_on_player_bullet_hit.bind(bullet))
 	else:
 		bullet.body_entered.connect(_on_bot_bullet_hit)
 	add_child(bullet)
