@@ -18,7 +18,8 @@ Le mode local utilise ENet pour la partie (UDP 7777) et une découverte LAN par 
 - **La découverte LAN vient d'être ajoutée au code, mais elle n'a pas encore été validée sur deux téléphones Android.** Elle ne doit pas être annoncée comme testée.
 - Un menu de modes est maintenant intégré : solo hors ligne, création LAN, recherche LAN et connexion par IP locale.
 - La recherche LAN affiche les parties découvertes ; la saisie d’IP sert de secours si la diffusion UDP est bloquée.
-- **Limite importante :** la connexion réseau LAN est une première couche de transport. La synchronisation des personnages, des mouvements et de l’état de partie entre téléphones reste à développer et à tester ; une connexion réussie ne signifie donc pas encore qu’une partie multijoueur complète est jouable.
+- Une première synchronisation LAN des déplacements est maintenant codée : les clients envoient leurs commandes de mouvement, l'hôte calcule les positions distantes et diffuse l'état des personnages. Cette couche doit encore passer la compilation et les essais sur plusieurs téléphones.
+- **Limite importante :** les interactions complètes de partie, les collisions réseau avancées, la reconnexion et les tests de stabilité restent à finaliser ; une connexion réussie ne signifie pas encore qu'une partie complète est prête.
 - Le multijoueur Internet public n'est pas encore opérationnel : serveurs dédiés publics, matchmaking, invitations, choix de région et tests de charge sont encore nécessaires.
 
 ## Limite de joueurs
