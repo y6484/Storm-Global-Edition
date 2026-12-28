@@ -5,6 +5,9 @@ const JUMP_SPEED := -650.0
 const JETPACK_FORCE := -1050.0
 const WORLD_FLOOR := 625.0
 const REMOTE_GROUND_Y := 591.0
+const SAVE_PATH := "user://mini_empereur_save.cfg"
+const SAVE_BACKUP_PATH := "user://mini_empereur_save.backup.cfg"
+const SAVE_SCHEMA_VERSION := 1
 var player: CharacterBody2D
 var energy_orbs: Array[Vector2] = []
 var companion_position := Vector2(260, 520)
@@ -36,11 +39,13 @@ var remote_jump_states: Dictionary = {}
 var network_scores: Dictionary = {}
 var network_send_timer := 0.0
 var network_broadcast_timer := 0.0
+var save_timer := 0.0
 
 func _ready() -> void:
 	_build_world()
 	_build_player()
 	_build_collectibles()
+	_load_progress()
 	_build_ui()
 	NetworkManager.lan_game_found.connect(_on_lan_game_found)
 	NetworkManager.lan_discovery_finished.connect(_on_lan_discovery_finished)
@@ -81,6 +86,11 @@ func _physics_process(delta: float) -> void:
 	_collect_energy_orbs()
 	if fuel_bar: fuel_bar.value = fuel
 	if progress_bar: progress_bar.value = score
+	if multiplayer.multiplayer_peer == null:
+		save_timer += delta
+		if save_timer >= 5.0:
+			save_timer = 0.0
+			_save_progress()
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_duration = maxf(0.0, ability_duration - delta)
 	shield_duration = maxf(0.0, shield_duration - delta)
@@ -205,6 +215,60 @@ func _process(delta: float) -> void:
 			remote_player_states[peer_id] = current.lerp(target, blend)
 	queue_redraw()
 
+
+# Sauvegarde locale versionnée : les données restent dans user:// lors d'une
+# mise à jour installée par-dessus la même application signée.
+func _load_progress() -> void:
+	var config := ConfigFile.new()
+	var err := config.load(SAVE_PATH)
+	if err != OK:
+		return
+	var stored_version := int(config.get_value("meta", "schema_version", 0))
+	if stored_version > SAVE_SCHEMA_VERSION:
+		if status_label:
+			status_label.text = "Sauvegarde créée par une version plus récente."
+		return
+	# Migration v0 -> v1 : initialise les champs absents avec des valeurs sûres.
+	if stored_version <= 0:
+		stored_version = 1
+	score = clampi(int(config.get_value("progress", "score", 0)), 0, 5)
+	fuel = clampf(float(config.get_value("progress", "fuel", 100.0)), 0.0, 100.0)
+	var saved_character := str(config.get_value("player", "character", "Ninja"))
+	if saved_character in ["Ninja", "Hero", "Soldier", "Spatial"]:
+		selected_character = saved_character
+	var saved_orbs = config.get_value("progress", "orbs", null)
+	if saved_orbs is Array:
+		energy_orbs.clear()
+		for value in saved_orbs:
+			if value is Vector2 and energy_orbs.size() < 5:
+				energy_orbs.append(value)
+	if energy_orbs.is_empty() and score < 5:
+		# Une ancienne sauvegarde incomplète repart sur un parcours cohérent.
+		_build_collectibles()
+	if progress_bar:
+		progress_bar.value = score
+	if fuel_bar:
+		fuel_bar.value = fuel
+
+func _save_progress() -> void:
+	if multiplayer.multiplayer_peer != null:
+		return # Les scores d'une partie LAN ne remplacent jamais la progression solo.
+	var config := ConfigFile.new()
+	config.set_value("meta", "schema_version", SAVE_SCHEMA_VERSION)
+	config.set_value("progress", "score", clampi(score, 0, 5))
+	config.set_value("progress", "fuel", clampf(fuel, 0.0, 100.0))
+	config.set_value("progress", "orbs", energy_orbs.duplicate())
+	config.set_value("player", "character", selected_character)
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.copy_absolute(ProjectSettings.globalize_path(SAVE_PATH), ProjectSettings.globalize_path(SAVE_BACKUP_PATH))
+	var err := config.save(SAVE_PATH)
+	if err != OK:
+		push_warning("Impossible d'enregistrer la progression MINI EMPEREUR : %s" % error_string(err))
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_save_progress()
+
 func _build_collectibles() -> void:
 	energy_orbs = [Vector2(350, 425), Vector2(790, 340), Vector2(1080, 450), Vector2(570, 550), Vector2(940, 550)]
 
@@ -233,6 +297,7 @@ func _restart_training() -> void:
 		_refresh_score_label()
 	if progress_bar:
 		progress_bar.value = 0
+	_save_progress()
 
 func _collect_energy_orbs() -> void:
 	if player == null:
@@ -247,6 +312,7 @@ func _collect_energy_orbs() -> void:
 			score += 1
 			fuel = minf(100.0, fuel + 20.0)
 			_refresh_score_label()
+			_save_progress()
 			if energy_orbs.is_empty() and status_label:
 				status_label.text = "PARCOURS TERMINÉ !  •  SCORE : %d" % score
 
@@ -473,7 +539,7 @@ func _start_solo_mode() -> void:
 	remote_jump_states.clear()
 	network_scores.clear()
 	score = 0
-	_build_collectibles()
+	_load_progress()
 	_refresh_score_label()
 	mode_menu.visible = false
 	if mode_status:
@@ -555,6 +621,7 @@ func _on_character_selected(index: int) -> void:
 	shield_duration = 0.0
 	if status_label:
 		status_label.text = "PERSONNAGE : %s" % selected_character
+	_save_progress()
 
 func _activate_ability() -> void:
 	if ability_cooldown > 0.0 or player == null:
