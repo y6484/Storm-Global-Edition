@@ -1,35 +1,59 @@
-# MINI EMPEREUR — spécification du multijoueur international
+# MINI EMPEREUR — modes hors ligne et multijoueur mondial
 
-## Objectif produit
-MINI EMPEREUR est un jeu Android multijoueur mondial. Un joueur au Mali doit pouvoir rejoindre la même partie qu'un joueur en France, au Sénégal, en Allemagne, au Canada ou dans tout autre pays pris en charge. La connexion doit fonctionner sur Wi-Fi et données mobiles (4G/5G), sans exiger que les téléphones soient sur le même réseau local.
+## Les trois modes obligatoires
 
-## Expérience attendue
-- Matchmaking mondial : trouver des joueurs d'autres pays, avec préférence pour les parties ayant une latence jouable.
-- Choix de région : automatique par défaut, choix manuel disponible pour jouer avec des amis éloignés.
-- Salons privés : code/lien d'invitation et possibilité de réunir des amis de différents pays.
-- Modes : chacun pour soi, équipes et capture du drapeau.
-- Parties jusqu'à 20 joueurs, validées progressivement par tests de charge.
-- Bots IA : entraînement hors ligne et remplissage facultatif de places libres en ligne.
-- Classement mondial et profils, avec statistiques de parties.
-- Reconnexion après une coupure réseau brève lorsque l'état de la partie le permet.
+### 1. Solo hors ligne
+- Fonctionne en mode avion, sans Wi-Fi ni données mobiles.
+- Partie locale contre des bots.
+- Aucun serveur distant requis pour lancer ou terminer une partie.
 
-## Architecture réseau requise
-1. Des serveurs de jeu dédiés, accessibles publiquement sur Internet, hébergés dans plusieurs régions.
-2. Un service de matchmaking mondial qui mesure/estime la latence et place ensemble les joueurs compatibles.
-3. Un service de salons/invitations pour réunir des amis malgré la distance.
-4. Simulation autoritaire côté serveur : le serveur valide les mouvements, tirs, dégâts et résultats afin de limiter la triche.
-5. Synchronisation réseau optimisée : interpolation, prédiction contrôlée, envoi compact des états et gestion des pertes de paquets.
-6. Sélection automatique du serveur le plus adapté. Pour les amis sur des continents différents, autoriser une région commune si le ping reste acceptable.
+### 2. Multijoueur local hors ligne
+- Plusieurs téléphones proches jouent ensemble sans accès Internet.
+- Méthode principale : un téléphone active son point d'accès mobile (hotspot), les autres téléphones s'y connectent.
+- Alternative : tous les téléphones rejoignent le même réseau Wi-Fi local.
+- Le téléphone hôte crée la partie ; les autres recherchent les parties locales et rejoignent celle qu'ils choisissent.
+- ENet transporte la partie en UDP (port 7777) ; la découverte locale utilise des annonces UDP en diffusion (port 7778).
+- Une option de connexion par adresse IP locale est nécessaire si le hotspot ou le routeur bloque la diffusion.
+- La découverte automatique doit être testée sur plusieurs versions Android et modèles de téléphones. Le code de découverte vient d'être ajouté ; il n'est pas encore validé sur appareils réels.
 
-## Déploiement régional
-Prévoir des régions en Afrique, Europe, Amériques et Asie-Pacifique, selon la disponibilité réelle des fournisseurs et la qualité des routes réseau. La proximité géographique ne garantit pas toujours le meilleur ping : le choix doit se baser sur les mesures de latence.
+**Important :** le hotspot/Wi-Fi local crée un réseau entre les téléphones, mais n'implique pas que les données mobiles soient utilisées. L'accès Internet peut rester désactivé. Le mode local ne doit pas dépendre d'un serveur cloud.
 
-## Tests obligatoires avant lancement public
-- Vérifier les connexions depuis plusieurs pays et opérateurs mobiles.
-- Tester les pings, pertes de paquets, reconnexions et stabilité.
-- Augmenter progressivement la charge : 2, 4, 8, 12, 16 puis 20 joueurs par partie.
-- Vérifier qu'un joueur mobile peut rejoindre une partie hébergée dans une autre région.
-- Tester les salons privés transfrontaliers et le matchmaking mondial.
+### 3. Multijoueur Internet
+- Joueurs du Mali, de France, du Sénégal, d'Allemagne, du Canada et d'autres pays.
+- Connexion via Wi-Fi ou données mobiles 4G/5G.
+- Serveurs dédiés publics, matchmaking mondial, salons privés et invitations entre pays.
+- Sélection automatique de région selon la latence mesurée, avec choix manuel pour rejoindre un ami.
+- Reconnexion après une coupure temporaire lorsque cela est possible.
 
-## État actuel — honnêteté du prototype
-Le projet contient un prototype Android local avec un bot d'entraînement et un script Godot ENet de base pour hôte/client. Cela ne constitue PAS encore un service multijoueur international prêt à jouer : il manque les serveurs dédiés publics, le matchmaking mondial, le service de salons, la simulation autoritaire complète, les tests multi-régions et les tests de charge à 20 joueurs. Ne pas annoncer le multijoueur mondial comme disponible avant ces étapes.
+## Modes de partie et capacité
+- Chacun pour soi, équipes et capture du drapeau.
+- Cible : 20 joueurs au total par partie, hôte compris.
+- Bots pour l'entraînement hors ligne ; remplissage de places en ligne seulement si le mode le prévoit.
+- Classement mondial et profils en ligne.
+
+## Architecture technique
+1. Le mode solo doit exécuter sa simulation entièrement sur l'appareil.
+2. Le mode local utilise un hôte ENet sur le réseau local et une découverte UDP broadcast. Prévoir la connexion par IP locale comme secours.
+3. Le mode Internet utilise des serveurs dédiés publics dans plusieurs régions.
+4. Le matchmaking sélectionne une région sur la base de mesures de latence, pas uniquement de la distance géographique.
+5. Les serveurs en ligne doivent être autoritaires et valider les états de partie.
+6. Synchronisation optimisée, interpolation, gestion des pertes de paquets et reconnexion.
+7. Les salons privés et invitations doivent fonctionner entre pays.
+
+## Confidentialité et sécurité des joueurs
+- Salons privés et invitations entre amis.
+- Pas de partage de localisation précise ni de coordonnées personnelles.
+- Contrôles de blocage, signalement et modération pour les fonctions sociales.
+- Pas de chat vocal ouvert par défaut.
+
+## Tests avant annonce de disponibilité
+- Solo : lancer et terminer une partie en mode avion.
+- Local : tester deux téléphones sur hotspot sans Internet, puis trois appareils et plusieurs modèles Android.
+- Vérifier découverte, connexion, déconnexion et reconnexion.
+- Tester le secours par adresse IP locale si le broadcast est filtré.
+- Internet : tester plusieurs pays et opérateurs mobiles, latence, pertes de paquets et reconnexion.
+- Charge : augmenter progressivement 2, 4, 8, 12, 16 puis 20 joueurs.
+- Ne pas annoncer une fonction comme opérationnelle avant ses tests réels.
+
+## État actuel
+Le prototype possède un bot d'entraînement et un script ENet. Les fonctions de découverte et de connexion LAN viennent d'être ajoutées au script réseau, mais restent à tester sur de vrais téléphones. Le menu de sélection des trois modes n'est pas encore intégré. Le multijoueur Internet mondial n'est pas encore déployé : les serveurs dédiés, le matchmaking, les invitations et les tests multi-régions restent à construire.
