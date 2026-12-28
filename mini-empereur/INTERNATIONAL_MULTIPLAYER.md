@@ -56,4 +56,4 @@
 - Ne pas annoncer une fonction comme opérationnelle avant ses tests réels.
 
 ## État actuel
-Le prototype possède un bot d'entraînement et un script ENet. Les fonctions de découverte et de connexion LAN viennent d'être ajoutées au script réseau, mais restent à tester sur de vrais téléphones. Le menu de sélection des trois modes n'est pas encore intégré. Le multijoueur Internet mondial n'est pas encore déployé : les serveurs dédiés, le matchmaking, les invitations et les tests multi-régions restent à construire.
+Le prototype possède un bot d'entraînement et un script ENet. Les fonctions de découverte et de connexion LAN viennent d'être ajoutées au script réseau, mais restent à tester sur de vrais téléphones. Un menu de modes est maintenant présent dans le prototype : solo, création LAN, recherche LAN et connexion par IP locale. La couche LAN reste à tester sur de vrais téléphones, et la synchronisation complète des joueurs et de l'état de partie n'est pas encore développée. Le multijoueur Internet mondial n'est pas encore déployé : les serveurs dédiés, le matchmaking, les invitations et les tests multi-régions restent à construire.
