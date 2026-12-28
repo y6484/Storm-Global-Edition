@@ -39,7 +39,6 @@ La cible est **20 joueurs au total par partie**, hôte compris. La capacité doi
 
 Le workflow GitHub Actions télécharge Godot et les outils Android, vérifie l'import et lance un test de démarrage de scène, puis exporte un APK dans l'artefact `MINI-EMPEREUR-Android-APK`. Si les quatre secrets de signature ne sont pas configurés, il produit un APK **debug de test** signé avec une clé temporaire : il ne doit pas servir de base à une installation qui devra recevoir des mises à jour. Pour des mises à jour installées par-dessus l'application, configure d'abord une clé de publication permanente dans les secrets GitHub et conserve une sauvegarde privée de cette clé. Le package Android reste `com.min_empereur.game` et le `versionCode` augmente automatiquement à chaque exécution. Le succès de la compilation ne prouve pas encore le fonctionnement sur de vrais téléphones.
 
-
 ## Signature permanente pour les mises à jour
 
 Le workflow utilise maintenant une clé de publication persistante si les quatre secrets suivants sont configurés dans **Settings → Secrets and variables → Actions** du dépôt GitHub :
@@ -53,9 +52,13 @@ Sur Android avec Termux et Java installé, une clé peut être créée une seule
 
 ```sh
 keytool -genkeypair -v -keystore mini-empereur-release.jks -alias miniempereur -keyalg RSA -keysize 2048 -validity 10000
-base64 mini-empereur-release.jks | tr -d '\n'
+base64 mini-empereur-release.jks | tr -d '\\n'
 ```
 
 Copier la sortie Base64 dans le secret `ANDROID_KEYSTORE_BASE64`, puis saisir les trois autres valeurs dans leurs secrets respectifs. Garder une copie chiffrée du fichier `.jks` et ses mots de passe dans un endroit sûr. Ne jamais les publier dans le dépôt, un ticket ou une conversation. Si cette clé est perdue, les futures mises à jour ne pourront plus remplacer l'application signée avec cette clé.
 
 Sans ces quatre secrets, le workflow produit volontairement un APK debug de test : il ne faut pas le considérer comme une mise à jour compatible avec une version release installée. Le workflow augmente automatiquement le `versionCode` à chaque exécution.
+
+## Vérification de signature — 28 décembre 2026
+
+Les secrets de signature ont été saisis dans GitHub par le propriétaire du dépôt. Une nouvelle compilation est déclenchée par cette mise à jour du dossier du jeu. Il faudra vérifier dans les journaux Actions que le workflow détecte bien les quatre secrets et produit un APK release avant de le distribuer.
