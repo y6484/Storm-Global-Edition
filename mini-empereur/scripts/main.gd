@@ -209,6 +209,11 @@ func _build_collectibles() -> void:
 	energy_orbs = [Vector2(350, 425), Vector2(790, 340), Vector2(1080, 450), Vector2(570, 550), Vector2(940, 550)]
 
 func _restart_training() -> void:
+	# En partie LAN, seul l'hôte peut réinitialiser la manche partagée.
+	if multiplayer.multiplayer_peer != null and not multiplayer.is_server():
+		if status_label:
+			status_label.text = "Seul l'hôte peut recommencer la manche."
+		return
 	score = 0
 	fuel = 100.0
 	ability_cooldown = 0.0
@@ -218,8 +223,14 @@ func _restart_training() -> void:
 	player.global_position = Vector2(170, 520)
 	player.velocity = Vector2.ZERO
 	_build_collectibles()
-	if status_label:
-		status_label.text = "ÉNERGIE COLLECTÉE : 0/5"
+	if multiplayer.multiplayer_peer != null:
+		network_scores.clear()
+		network_scores[1] = 0
+		for peer_id in remote_player_states.keys():
+			network_scores[int(peer_id)] = 0
+		_refresh_score_label()
+	else:
+		_refresh_score_label()
 	if progress_bar:
 		progress_bar.value = 0
 
@@ -469,6 +480,7 @@ func _start_solo_mode() -> void:
 		mode_status.text = "Mode solo : tu peux jouer sans connexion Internet."
 
 func _host_local_mode() -> void:
+	NetworkManager.leave_game()
 	remote_player_states.clear()
 	remote_player_targets.clear()
 	remote_player_inputs.clear()
