@@ -34,6 +34,11 @@ var mode_menu: Control
 var mode_status: Label
 var lan_games_box: VBoxContainer
 var lan_ip_input: LineEdit
+var remote_player_states: Dictionary = {}
+var remote_player_inputs: Dictionary = {}
+var remote_player_velocities: Dictionary = {}
+var network_send_timer := 0.0
+var network_broadcast_timer := 0.0
 
 func _ready() -> void:
 	_build_world()
@@ -43,6 +48,9 @@ func _ready() -> void:
 	NetworkManager.lan_game_found.connect(_on_lan_game_found)
 	NetworkManager.lan_discovery_finished.connect(_on_lan_discovery_finished)
 	NetworkManager.connection_status.connect(_on_network_status)
+	NetworkManager.remote_input_received.connect(_on_remote_input_received)
+	NetworkManager.world_state_received.connect(_on_world_state_received)
+	multiplayer.peer_disconnected.connect(_on_remote_peer_disconnected)
 	queue_redraw()
 
 func _physics_process(delta: float) -> void:
@@ -65,6 +73,7 @@ func _physics_process(delta: float) -> void:
 		fuel = minf(100.0, fuel + 15.0 * delta)
 	player.move_and_slide()
 	player.global_position.x = clampf(player.global_position.x, 35.0, 1245.0)
+	_update_local_network(delta, direction)
 	if shoot_held: _try_shoot()
 	_update_bot(delta)
 	if fuel_bar: fuel_bar.value = fuel
@@ -75,6 +84,73 @@ func _physics_process(delta: float) -> void:
 	if ability_label:
 		ability_label.text = "CAPACITÉ : PRÊTE" if ability_cooldown <= 0.0 else "RECHARGE : %.1fs" % ability_cooldown
 	queue_redraw()
+
+
+# Synchronisation LAN des déplacements uniquement : le serveur hôte calcule
+# les positions distantes et diffuse un état commun à tous les appareils.
+func _update_local_network(delta: float, direction: float) -> void:
+	if multiplayer.multiplayer_peer == null:
+		return
+	if multiplayer.is_server():
+		for peer_id in remote_player_inputs.keys():
+			var input_data: Dictionary = remote_player_inputs[peer_id]
+			var pos: Vector2 = remote_player_states.get(peer_id, Vector2(640, 520))
+			var velocity: Vector2 = remote_player_velocities.get(peer_id, Vector2.ZERO)
+			var move_dir := float(input_data.get("move", 0.0))
+			velocity.x = move_dir * MOVE_SPEED
+			if bool(input_data.get("jump", false)) and pos.y >= WORLD_FLOOR - 1.0:
+				velocity.y = JUMP_SPEED
+			if pos.y < WORLD_FLOOR:
+				velocity.y += GRAVITY * delta
+		else:
+				velocity.y = 0.0
+			pos += velocity * delta
+			pos.x = clampf(pos.x, 35.0, 1245.0)
+			if pos.y > WORLD_FLOOR:
+				pos.y = WORLD_FLOOR
+				velocity.y = 0.0
+			remote_player_states[peer_id] = pos
+			remote_player_velocities[peer_id] = velocity
+		network_broadcast_timer += delta
+		if network_broadcast_timer >= 0.05:
+			network_broadcast_timer = 0.0
+			var players_snapshot: Dictionary = {}
+			for peer_id in remote_player_states.keys():
+				players_snapshot[str(peer_id)] = remote_player_states[peer_id]
+			NetworkManager.broadcast_world_state({
+				"host": player.global_position,
+				"players": players_snapshot
+			})
+	else:
+		network_send_timer += delta
+		if network_send_timer >= 0.033:
+			network_send_timer = 0.0
+			NetworkManager.send_input({
+				"move": direction,
+				"jump": jump_held
+			})
+
+func _on_remote_input_received(peer_id: int, input_data: Dictionary) -> void:
+	remote_player_inputs[peer_id] = input_data
+	if not remote_player_states.has(peer_id):
+		remote_player_states[peer_id] = Vector2(640, 520)
+		remote_player_velocities[peer_id] = Vector2.ZERO
+
+func _on_world_state_received(state: Dictionary) -> void:
+	if state.has("host"):
+		remote_player_states[1] = state["host"]
+	var received: Dictionary = state.get("players", {})
+	var updated: Dictionary = {}
+	for peer_key in received.keys():
+		updated[int(peer_key)] = received[peer_key]
+	remote_player_states = updated
+	if state.has("host"):
+		remote_player_states[1] = state["host"]
+
+func _on_remote_peer_disconnected(peer_id: int) -> void:
+	remote_player_inputs.erase(peer_id)
+	remote_player_states.erase(peer_id)
+	remote_player_velocities.erase(peer_id)
 
 func _process(delta: float) -> void:
 	shot_cooldown = maxf(0.0, shot_cooldown - delta)
@@ -429,6 +505,10 @@ func _draw() -> void:
 	draw_circle(enemy_position + Vector2(9, -20), 4, Color.WHITE)
 	draw_rect(Rect2(enemy_position.x - 28, enemy_position.y - 54, 56, 6), Color("#563c46"))
 	draw_rect(Rect2(enemy_position.x - 28, enemy_position.y - 54, 56.0 * float(enemy_hp) / float(enemy_max_hp), 6), Color("#ff6961"))
+	for peer_id in remote_player_states.keys():
+		var remote_pos: Vector2 = remote_player_states[peer_id]
+		draw_circle(remote_pos + Vector2(0, -22), 20, Color("#ffd166"))
+		draw_rect(Rect2(remote_pos.x - 19, remote_pos.y - 5, 38, 42), Color("#a878d6"))
 	if player:
 		var p := player.global_position
 		draw_circle(p + Vector2(0, -22), 20, Color("#61d7ff"))
