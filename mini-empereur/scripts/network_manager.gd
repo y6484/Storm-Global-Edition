@@ -21,6 +21,7 @@ var advertise_timer := 0.0
 var discovery_timer := 0.0
 var local_room_name := "Partie locale"
 var lan_port := DEFAULT_PORT
+var lan_max_players := MAX_PLAYERS
 
 func _process(delta: float) -> void:
 	if discovery_socket == null:
@@ -47,6 +48,7 @@ func host_lan_game(room_name: String = "Partie locale", port: int = DEFAULT_PORT
 	if result != OK:
 		return result
 	lan_port = port
+	lan_max_players = clampi(max_players, 2, MAX_PLAYERS)
 	local_room_name = room_name
 	discovery_socket = PacketPeerUDP.new()
 	var bind_result := discovery_socket.bind(DISCOVERY_PORT, "*")
@@ -148,7 +150,7 @@ func _advertise_lan_game() -> void:
 		"name": local_room_name,
 		"port": lan_port,
 		"players": multiplayer.get_peers().size() + 1,
-		"max_players": MAX_PLAYERS
+		"max_players": lan_max_players
 	}
 	discovery_socket.set_dest_address("255.255.255.255", DISCOVERY_PORT)
 	discovery_socket.put_packet(JSON.stringify(packet).to_utf8_buffer())
