@@ -159,6 +159,17 @@ func _process(_delta: float) -> void:
 func _build_collectibles() -> void:
 	energy_orbs = [Vector2(350, 425), Vector2(790, 340), Vector2(1080, 450), Vector2(570, 550), Vector2(940, 550)]
 
+func _restart_training() -> void:
+	score = 0
+	fuel = 100.0
+	player.global_position = Vector2(170, 520)
+	player.velocity = Vector2.ZERO
+	_build_collectibles()
+	if status_label:
+		status_label.text = "ÉNERGIE COLLECTÉE : 0/5"
+	if progress_bar:
+		progress_bar.value = 0
+
 func _collect_energy_orbs() -> void:
 	if player == null:
 		return
@@ -258,6 +269,12 @@ func _build_ui() -> void:
 	progress_bar.max_value = 5
 	progress_bar.value = score
 	ui.add_child(progress_bar)
+	var restart_button := Button.new()
+	restart_button.text = "RECOMMENCER"
+	restart_button.position = Vector2(1050, 76)
+	restart_button.size = Vector2(200, 42)
+	restart_button.pressed.connect(_restart_training)
+	ui.add_child(restart_button)
 	var modes_button := Button.new()
 	modes_button.text = "MODES"
 	modes_button.position = Vector2(1120, 18)
@@ -297,7 +314,7 @@ func _build_mode_menu(parent: Control) -> void:
 	subtitle.text = "CHOISIS TON MODE DE JEU"
 	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(subtitle)
-	_add_mode_button(column, "SOLO HORS LIGNE  •  CONTRE LES BOTS", _start_solo_mode)
+	_add_mode_button(column, "SOLO HORS LIGNE  •  PARCOURS D’ENTRAÎNEMENT", _start_solo_mode)
 	_add_mode_button(column, "CRÉER UNE PARTIE LOCALE", _host_local_mode)
 	_add_mode_button(column, "RECHERCHER DES JOUEURS À PROXIMITÉ", _search_local_games)
 	var ip_row := HBoxContainer.new()
