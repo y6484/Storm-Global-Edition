@@ -67,7 +67,7 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           "$HOME/godot/Godot_v4.4.1-stable_linux.x86_64" --headless --verbose --path mini-empereur --export-debug "Android" dist/Mini-Empereur-debug.apk
-          test -s dist/Mini-Empereur-debug.apk
+          test -s mini-empereur/dist/Mini-Empereur-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
