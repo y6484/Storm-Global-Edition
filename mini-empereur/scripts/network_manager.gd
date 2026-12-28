@@ -81,7 +81,7 @@ func discover_lan_games() -> Error:
 	_close_discovery_socket()
 	lan_games.clear()
 	discovery_socket = PacketPeerUDP.new()
-	var result := discovery_socket.bind(0, "*")
+	var result := discovery_socket.bind(DISCOVERY_PORT, "*")
 	if result != OK:
 		discovery_socket = null
 		connection_status.emit("Impossible de démarrer la recherche locale.")
