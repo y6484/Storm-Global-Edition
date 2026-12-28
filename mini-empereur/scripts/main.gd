@@ -221,6 +221,12 @@ func _build_ui() -> void:
 	hp_bar.max_value = 100
 	hp_bar.value = player_hp
 	ui.add_child(hp_bar)
+	var modes_button := Button.new()
+	modes_button.text = "MODES"
+	modes_button.position = Vector2(1120, 18)
+	modes_button.size = Vector2(130, 48)
+	modes_button.pressed.connect(func(): mode_menu.visible = true)
+	ui.add_child(modes_button)
 	_build_mode_menu(ui)
 
 
@@ -340,6 +346,8 @@ func _join_local_ip() -> void:
 func _on_network_status(message: String) -> void:
 	if mode_status:
 		mode_status.text = message
+	if status_label:
+		status_label.text = message
 
 func _on_character_selected(index: int) -> void:
 	var characters := ["Ninja", "Hero", "Soldier", "Spatial"]
