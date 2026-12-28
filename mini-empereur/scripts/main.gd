@@ -16,10 +16,9 @@ var jet_held := false
 var facing := 1.0
 var fuel := 100.0
 var score := 0
-var player_hp := 100
 var status_label: Label
 var fuel_bar: ProgressBar
-var hp_bar: ProgressBar
+var progress_bar: ProgressBar
 var selected_character := "Ninja"
 var ability_cooldown := 0.0
 var ability_duration := 0.0
@@ -75,7 +74,7 @@ func _physics_process(delta: float) -> void:
 	_update_training_companion(delta)
 	_collect_energy_orbs()
 	if fuel_bar: fuel_bar.value = fuel
-	if hp_bar: hp_bar.value = player_hp
+	if progress_bar: progress_bar.value = score
 	ability_cooldown = maxf(0.0, ability_cooldown - delta)
 	ability_duration = maxf(0.0, ability_duration - delta)
 	shield_duration = maxf(0.0, shield_duration - delta)
@@ -253,12 +252,12 @@ func _build_ui() -> void:
 	fuel_bar.max_value = 100
 	fuel_bar.value = fuel
 	ui.add_child(fuel_bar)
-	hp_bar = ProgressBar.new()
-	hp_bar.position = Vector2(28, 112)
-	hp_bar.size = Vector2(190, 16)
-	hp_bar.max_value = 100
-	hp_bar.value = player_hp
-	ui.add_child(hp_bar)
+	progress_bar = ProgressBar.new()
+	progress_bar.position = Vector2(28, 112)
+	progress_bar.size = Vector2(190, 16)
+	progress_bar.max_value = 5
+	progress_bar.value = score
+	ui.add_child(progress_bar)
 	var modes_button := Button.new()
 	modes_button.text = "MODES"
 	modes_button.position = Vector2(1120, 18)
