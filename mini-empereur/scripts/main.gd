@@ -72,7 +72,7 @@ func _spawn_projectile(pos: Vector2, direction: float, from_player: bool) -> voi
 	if from_player:
 		bullet.area_entered.connect(_on_player_bullet_hit)
 	else:
-		bullet.area_entered.connect(_on_bot_bullet_hit)
+		bullet.body_entered.connect(_on_bot_bullet_hit)
 	add_child(bullet)
 
 func _on_player_bullet_hit(area: Area2D) -> void:
@@ -85,8 +85,8 @@ func _on_player_bullet_hit(area: Area2D) -> void:
 			enemy_area.position = enemy_position
 		if status_label: status_label.text = "BOT TOUCHÉ  •  SCORE : %d  •  BOT : %d/%d" % [score, enemy_hp, enemy_max_hp]
 
-func _on_bot_bullet_hit(area: Area2D) -> void:
-	if area == player:
+func _on_bot_bullet_hit(body: Node2D) -> void:
+	if body == player:
 		player_hp = maxi(0, player_hp - 8)
 		if player_hp == 0:
 			player_hp = 100
