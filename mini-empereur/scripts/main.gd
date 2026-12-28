@@ -98,7 +98,7 @@ func _update_local_network(delta: float, direction: float) -> void:
 			var input_data: Dictionary = remote_player_inputs[peer_id]
 			var pos: Vector2 = remote_player_states.get(peer_id, Vector2(640, 520))
 			var velocity: Vector2 = remote_player_velocities.get(peer_id, Vector2.ZERO)
-			var move_dir := float(input_data.get("move", 0.0))
+			var move_dir := clampf(float(input_data.get("move", 0.0)), -1.0, 1.0)
 			velocity.x = move_dir * MOVE_SPEED
 			var jump_pressed := bool(input_data.get("jump", false))
 			var jump_was_pressed := bool(remote_jump_states.get(peer_id, false))
