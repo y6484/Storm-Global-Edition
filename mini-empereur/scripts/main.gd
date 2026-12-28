@@ -33,6 +33,7 @@ var remote_player_targets: Dictionary = {}
 var remote_player_inputs: Dictionary = {}
 var remote_player_velocities: Dictionary = {}
 var remote_jump_states: Dictionary = {}
+var network_scores: Dictionary = {}
 var network_send_timer := 0.0
 var network_broadcast_timer := 0.0
 
@@ -122,9 +123,14 @@ func _update_local_network(delta: float, direction: float) -> void:
 			var players_snapshot: Dictionary = {}
 			for peer_id in remote_player_states.keys():
 				players_snapshot[str(peer_id)] = remote_player_states[peer_id]
+			var scores_snapshot: Dictionary = {}
+			for player_id in network_scores.keys():
+				scores_snapshot[str(player_id)] = int(network_scores[player_id])
 			NetworkManager.broadcast_world_state({
 				"host": player.global_position,
-				"players": players_snapshot
+				"players": players_snapshot,
+				"orbs": energy_orbs,
+				"scores": scores_snapshot
 			})
 	else:
 		network_send_timer += delta
@@ -137,6 +143,8 @@ func _update_local_network(delta: float, direction: float) -> void:
 
 func _on_remote_input_received(peer_id: int, input_data: Dictionary) -> void:
 	remote_player_inputs[peer_id] = input_data
+	if not network_scores.has(peer_id):
+		network_scores[peer_id] = 0
 	if not remote_player_states.has(peer_id):
 		remote_player_states[peer_id] = Vector2(640, 520)
 		remote_player_velocities[peer_id] = Vector2.ZERO
@@ -152,6 +160,19 @@ func _on_world_state_received(state: Dictionary) -> void:
 	var local_peer_id := multiplayer.get_unique_id()
 	updated.erase(local_peer_id)
 	remote_player_targets = updated
+	# Les objets collectables et les scores sont contrôlés par l'hôte.
+	if state.has("orbs"):
+		energy_orbs.clear()
+		for orb_value in state["orbs"]:
+			var orb_position: Vector2 = orb_value
+			energy_orbs.append(orb_position)
+	if state.has("scores"):
+		network_scores.clear()
+		var received_scores: Dictionary = state["scores"]
+		for score_key in received_scores.keys():
+			network_scores[int(score_key)] = int(received_scores[score_key])
+		score = int(network_scores.get(local_peer_id, 0))
+		_refresh_score_label()
 	# Initialisation immédiate pour afficher les joueurs dès le premier paquet.
 	for peer_id in updated.keys():
 		if not remote_player_states.has(peer_id):
@@ -167,6 +188,8 @@ func _on_remote_peer_disconnected(peer_id: int) -> void:
 	remote_player_targets.erase(peer_id)
 	remote_player_velocities.erase(peer_id)
 	remote_jump_states.erase(peer_id)
+	network_scores.erase(peer_id)
+	_refresh_score_label()
 
 func _process(delta: float) -> void:
 	# Lissage visuel des personnages distants sur les connexions irrégulières.
@@ -203,15 +226,59 @@ func _restart_training() -> void:
 func _collect_energy_orbs() -> void:
 	if player == null:
 		return
+	if multiplayer.multiplayer_peer != null:
+		if multiplayer.is_server():
+			_collect_network_orbs()
+		return
 	for i in range(energy_orbs.size() - 1, -1, -1):
 		if player.global_position.distance_to(energy_orbs[i]) < 48.0:
 			energy_orbs.remove_at(i)
 			score += 1
 			fuel = minf(100.0, fuel + 20.0)
-			if status_label:
-				status_label.text = "ÉNERGIE COLLECTÉE : %d/5" % score
-			if energy_orbs.is_empty():
+			_refresh_score_label()
+			if energy_orbs.is_empty() and status_label:
 				status_label.text = "PARCOURS TERMINÉ !  •  SCORE : %d" % score
+
+func _collect_network_orbs() -> void:
+	# L'hôte décide quel joueur récupère chaque orbe : une seule attribution.
+	if not network_scores.has(1):
+		network_scores[1] = 0
+	var changed := false
+	for i in range(energy_orbs.size() - 1, -1, -1):
+		var orb_position: Vector2 = energy_orbs[i]
+		var collector_id := -1
+		if player.global_position.distance_to(orb_position) < 48.0:
+			collector_id = 1
+		else:
+			for peer_id in remote_player_states.keys():
+				var remote_position: Vector2 = remote_player_states[peer_id]
+				if remote_position.distance_to(orb_position) < 48.0:
+					collector_id = int(peer_id)
+					break
+		if collector_id != -1:
+			energy_orbs.remove_at(i)
+			network_scores[collector_id] = int(network_scores.get(collector_id, 0)) + 1
+			if collector_id == 1:
+				fuel = minf(100.0, fuel + 20.0)
+			changed = true
+	if changed:
+		score = int(network_scores.get(1, 0))
+		_refresh_score_label()
+		if energy_orbs.is_empty() and status_label:
+			status_label.text = "MANCHE TERMINÉE !"
+
+func _refresh_score_label() -> void:
+	if status_label == null:
+		return
+	if multiplayer.multiplayer_peer == null:
+		status_label.text = "ÉNERGIE COLLECTÉE : %d/5" % score
+		return
+	var player_ids: Array = network_scores.keys()
+	player_ids.sort()
+	var score_parts: Array[String] = []
+	for player_id in player_ids:
+		score_parts.append("%s:%d" % [str(player_id), int(network_scores[player_id])])
+	status_label.text = "SCORES — " + "  |  ".join(score_parts)
 
 func _update_training_companion(delta: float) -> void:
 	if player == null:
@@ -388,15 +455,34 @@ func _add_mode_button(parent: VBoxContainer, caption: String, callback: Callable
 
 func _start_solo_mode() -> void:
 	NetworkManager.leave_game()
+	remote_player_states.clear()
+	remote_player_targets.clear()
+	remote_player_inputs.clear()
+	remote_player_velocities.clear()
+	remote_jump_states.clear()
+	network_scores.clear()
+	score = 0
+	_build_collectibles()
+	_refresh_score_label()
 	mode_menu.visible = false
 	if mode_status:
 		mode_status.text = "Mode solo : tu peux jouer sans connexion Internet."
 
 func _host_local_mode() -> void:
+	remote_player_states.clear()
+	remote_player_targets.clear()
+	remote_player_inputs.clear()
+	remote_player_velocities.clear()
+	remote_jump_states.clear()
+	network_scores.clear()
+	score = 0
+	_build_collectibles()
 	var result: Error = NetworkManager.host_lan_game("MINI EMPEREUR - Partie locale")
 	if mode_status:
 		mode_status.text = "Création de la partie locale : %s" % error_string(result) if result != OK else "Partie locale hébergée. Les amis doivent rejoindre le même hotspot/Wi-Fi."
 	if result == OK:
+		network_scores[1] = 0
+		_refresh_score_label()
 		mode_menu.visible = false
 
 func _search_local_games() -> void:
@@ -417,11 +503,25 @@ func _on_lan_discovery_finished(games: Array) -> void:
 		mode_status.text = "Recherche terminée : %d partie(s) trouvée(s)." % games.size()
 
 func _join_local_game(game: Dictionary) -> void:
+	remote_player_states.clear()
+	remote_player_targets.clear()
+	remote_player_inputs.clear()
+	remote_player_velocities.clear()
+	remote_jump_states.clear()
+	network_scores.clear()
+	score = 0
 	var result: Error = NetworkManager.join_discovered_game(game)
 	if mode_status:
 		mode_status.text = "Connexion à la partie locale…" if result == OK else "Connexion impossible : %s" % error_string(result)
 
 func _join_local_ip() -> void:
+	remote_player_states.clear()
+	remote_player_targets.clear()
+	remote_player_inputs.clear()
+	remote_player_velocities.clear()
+	remote_jump_states.clear()
+	network_scores.clear()
+	score = 0
 	var address := lan_ip_input.text.strip_edges()
 	var result: Error = NetworkManager.join_game(address)
 	if mode_status:
