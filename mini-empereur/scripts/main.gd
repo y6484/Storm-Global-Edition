@@ -291,8 +291,8 @@ func _build_mode_menu(parent: Control) -> void:
 	lan_games_box = VBoxContainer.new()
 	column.add_child(lan_games_box)
 	var close_button := Button.new()
-	close_button.text = "RETOUR AU MENU DES MODES"
-	close_button.pressed.connect(func(): mode_menu.visible = true)
+	close_button.text = "FERMER"
+	close_button.pressed.connect(func(): mode_menu.visible = false)
 	column.add_child(close_button)
 
 func _add_mode_button(parent: VBoxContainer, caption: String, callback: Callable) -> void:
@@ -348,6 +348,8 @@ func _on_network_status(message: String) -> void:
 		mode_status.text = message
 	if status_label:
 		status_label.text = message
+	if message == "Connecté au serveur" and mode_menu:
+		mode_menu.visible = false
 
 func _on_character_selected(index: int) -> void:
 	var characters := ["Ninja", "Hero", "Soldier", "Spatial"]
